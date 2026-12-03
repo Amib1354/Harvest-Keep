@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 74194dc8a469a411fa2ad6a84a3c1313
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Animations/Crawler/Crawl.anim
+  uploadId: 1040068

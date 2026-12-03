@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: f0850e7bfc4834ee0b01022c9bc5905a
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 9100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Animations/Hexapod.controller
+  uploadId: 1040068

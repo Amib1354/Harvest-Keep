@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: ba047c83169f749cf9e0751c9d9ef07d
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Materials/URP/Mat_Olive_Drab.mat
+  uploadId: 1040068

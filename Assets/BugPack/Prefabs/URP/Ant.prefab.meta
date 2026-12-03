@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: c539c7d344eb440e28000347a812b472
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Prefabs/URP/Ant.prefab
+  uploadId: 1040068

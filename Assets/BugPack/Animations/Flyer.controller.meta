@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 1f2eb4786e8e24fdea9e56960351eb41
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 9100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Animations/Flyer.controller
+  uploadId: 1040068

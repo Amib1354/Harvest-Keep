@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: f01be0782b39d4c049318f49979994c1
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Materials/URP/Mat_Umber_Brown.mat
+  uploadId: 1040068

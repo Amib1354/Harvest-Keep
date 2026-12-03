@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 92adb19bceaae415a978c5fe8e16f4c0
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Animations/Hexapod/Idle.anim
+  uploadId: 1040068

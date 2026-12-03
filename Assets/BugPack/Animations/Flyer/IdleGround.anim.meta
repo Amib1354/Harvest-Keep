@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: a29ce355c369e4e5da27e1628f923076
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Animations/Flyer/IdleGround.anim
+  uploadId: 1040068

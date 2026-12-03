@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: a1cb1d69cc307419c86d7fb8f7e1c273
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Documentation/GettingStarted.md
+  uploadId: 1040068

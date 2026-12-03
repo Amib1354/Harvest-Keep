@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: e2fbe2c5af1f24562903b248bcc088a0
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Materials/URP/Mat_Leaf_Green.mat
+  uploadId: 1040068

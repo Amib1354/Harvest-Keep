@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 76db6e53804e041c69a3d6f791854d02
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 7400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Animations/Flyer/TurnR.anim
+  uploadId: 1040068

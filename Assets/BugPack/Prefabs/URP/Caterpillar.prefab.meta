@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 32c4d3dbdd87542749c5a7f1a318ef53
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 425472
+  packageName: 'Bug Pack Lite: Low-Poly Rigged & Animated Bug Starter Set'
+  packageVersion: 1.0
+  assetPath: Assets/BugPack/Prefabs/URP/Caterpillar.prefab
+  uploadId: 1040068
