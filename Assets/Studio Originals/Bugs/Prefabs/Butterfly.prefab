@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &4489233510946988931
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071067
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_Name
+      value: Butterfly
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: aacb9d6918cfd88468a6ce0edf552a75, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1173265988005967005}
+  m_SourcePrefab: {fileID: 100100000, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+--- !u!1 &3642743347334569682 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 57b793fdcbc68f04b9434a91db4091ac, type: 3}
+  m_PrefabInstance: {fileID: 4489233510946988931}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1173265988005967005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3642743347334569682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c1569767d026a4469215a88028cb880, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonarchFlight
+  kind: 0
+  flies: 0
+  crawlOnFlower: 0
+  roamRadius: 1
+  moveSpeed: 0.2
+  turnSpeed: 3.2
+  hoverBob: 0.12
+  facingYawOffset: 0
+  pauseMin: 0.7
+  pauseMax: 2.2
+  flowerFocus: {fileID: 0}
+  hoverClearance: 0.2
