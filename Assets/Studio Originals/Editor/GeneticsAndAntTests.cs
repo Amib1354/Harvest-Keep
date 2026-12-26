@@ -123,21 +123,52 @@ public sealed class GeneticsAndAntTests
     [Test]
     public void AntsLearnGoodAndBadPlantsAndSlowlyForget()
     {
-        var memory = new AntMemory();
+        var memory = new InsectMemory();
         object good = new object(), bad = new object();
-        Assert.AreEqual(AntMemory.Unknown, memory.Expect(good, 0f));
+        Assert.AreEqual(InsectMemory.Unknown, memory.Expect(good, 0f));
         for (int i = 0; i < 4; i++) { memory.Learn(good, 1f, 0f); memory.Learn(bad, 0f, 0f); }
         Assert.Greater(memory.Expect(good, 0f), 0.9f);
         Assert.Less(memory.Expect(bad, 0f), 0.1f);
-        Assert.AreEqual(AntMemory.Unknown, memory.Expect(bad, 2000f), 0.01f);
+        Assert.AreEqual(InsectMemory.Unknown, memory.Expect(bad, 2000f), 0.01f);
     }
 
     [Test]
     public void AntsLeaveWhenAPlantFeedsThemSlowerThanTheirAverage()
     {
-        var memory = new AntMemory();
+        var memory = new InsectMemory();
         for (int i = 0; i < 600; i++) memory.TrackIntake(0.5f, 0.1f);
         Assert.IsFalse(memory.ShouldLeave(0.8f));
         Assert.IsTrue(memory.ShouldLeave(0.1f));
+    }
+
+    [Test]
+    public void ChildrenOfTwoPlantsAreBetweenThemOnAverageButAllDifferent()
+    {
+        var random = new Random(8);
+        var mother = new Candidate(Genome.Founder(random), random) { generation = 2 };
+        var father = new Candidate(Genome.Founder(random), random);
+        double sum = 0;
+        var seen = new HashSet<float>();
+        for (int i = 0; i < 2000; i++)
+        {
+            Candidate child = PlantGeneticAlgorithm.Breed(mother, father, random);
+            Assert.AreEqual(3, child.generation);
+            sum += child.genome.Value(Trait.Growth) / 2000.0;
+            seen.Add(child.genome.Value(Trait.Growth));
+        }
+        Assert.AreEqual((mother.genome.Value(Trait.Growth) + father.genome.Value(Trait.Growth)) / 2, sum, 0.01);
+        Assert.Greater(seen.Count, 100);
+    }
+
+    [Test]
+    public void PredictionContainsItsAverage()
+    {
+        var random = new Random(9);
+        Candidate a = new Candidate(Genome.Founder(random), random), b = new Candidate(Genome.Founder(random), random);
+        foreach (PlantGeneticAlgorithm.Spread s in PlantGeneticAlgorithm.Predict(a, b, random))
+        {
+            Assert.LessOrEqual(s.low, s.average);
+            Assert.GreaterOrEqual(s.high, s.average);
+        }
     }
 }
