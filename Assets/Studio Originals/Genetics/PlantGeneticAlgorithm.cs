@@ -13,6 +13,10 @@ public sealed class Candidate
     public readonly Genome genome;
     /// <summary>What you can see: the genetic value plus luck.</summary>
     public readonly float[] visible = new float[Genome.TraitCount];
+    /// <summary>1 for the first plants, one more than the older parent for children.</summary>
+    public int generation = 1;
+    /// <summary>Names of the parents, or null for the first plants.</summary>
+    public string mother, father;
     /// <summary>0 = eaten by ants, 1 = untouched.</summary>
     public float health = 1f;
 
@@ -86,9 +90,32 @@ public static class PlantGeneticAlgorithm
             int mother = PickParent(fitness, choice, random);
             int father = PickParent(fitness, choice, random, mother);
             // Steps 3 and 4 happen inside Cross.
-            children.Add(new Candidate(Genome.Cross(parents[mother].genome, parents[father].genome, random), random));
+            children.Add(Breed(parents[mother], parents[father], random));
         }
         return children;
+    }
+
+    /// <summary>One child of two plants. Used by the genetic algorithm and by the breeding menu.</summary>
+    public static Candidate Breed(Candidate mother, Candidate father, Random random) =>
+        new Candidate(Genome.Cross(mother.genome, father.genome, random), random)
+        { generation = Math.Max(mother.generation, father.generation) + 1 };
+
+    /// <summary>Tries many children and reports the lowest, average and highest value of each trait.</summary>
+    public static Spread[] Predict(Candidate mother, Candidate father, Random random, int tries = 200)
+    {
+        var result = new Spread[Genome.TraitCount];
+        for (int t = 0; t < result.Length; t++) result[t].low = 1f;
+        for (int i = 0; i < tries; i++)
+        {
+            Candidate child = Breed(mother, father, random);
+            for (int t = 0; t < result.Length; t++)
+            {
+                result[t].low = Math.Min(result[t].low, child.visible[t]);
+                result[t].high = Math.Max(result[t].high, child.visible[t]);
+                result[t].average += child.visible[t] / tries;
+            }
+        }
+        return result;
     }
 
     /// <summary>Average true genetic score of a garden, from 0 to 1.</summary>
@@ -117,6 +144,7 @@ public static class PlantGeneticAlgorithm
         return sum / Genome.GeneCount;
     }
 
+    public struct Spread { public float low, average, high; }
     public struct Result { public float startScore, endScore, startDiversity, endDiversity; }
 
     /// <summary>

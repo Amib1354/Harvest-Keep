@@ -139,6 +139,7 @@ public sealed class GardenOverviewView : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BreedingMenu.IsOpen) return;
         string focus = targetIndex >= 0 && targetIndex < targets.Count && targets[targetIndex] != null
             ? "  |  Watching " + targets[targetIndex].kind : "";
         GUI.Box(new Rect(14f, Screen.height - 48f, 205f, 34f),

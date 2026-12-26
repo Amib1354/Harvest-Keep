@@ -98,6 +98,7 @@ public sealed class HarvestFirstPersonController : MonoBehaviour
 
     private void OnGUI()
     {
+        if (BreedingMenu.IsOpen) return;
         GUI.color = Color.white;
         GUI.Box(new Rect(14f, 14f, 320f, 34f), "WASD move  |  Mouse look  |  Space jump  |  Shift sprint  |  Esc release mouse");
     }

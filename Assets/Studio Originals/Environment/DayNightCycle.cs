@@ -137,7 +137,7 @@ public sealed class DayNightCycle : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!Application.isPlaying || !showClock) return;
+        if (!Application.isPlaying || !showClock || BreedingMenu.IsOpen) return;
         if (clockStyle == null) clockStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 14 };
         // Same readable size on every screen.
         float scale = Mathf.Max(1f, Screen.height / 900f), width = Screen.width / scale;

@@ -1,40 +1,111 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Connects the genetic algorithm to the flowers you can see. GardenEcosystem adds it when the game starts.
-/// P: show or hide the panel   N: grow the next generation   M: change how parents are chosen
-/// K: compare all three ways over 20 generations without graphics
-/// A flower spot keeps its flower model; the genes decide its size, colour tint, growth, scent and resistance.
+/// Connects the genetics to the flowers you can see. GardenEcosystem adds it when the game starts.
+/// It can cross two chosen plants and put the child in the new plant bed, or replace the whole garden
+/// with its next generation. BreedingMenu shows all of this on screen (key P).
 /// </summary>
 public sealed class GardenGenetics : MonoBehaviour
 {
     public BreedingGoal goal = new BreedingGoal();
     public ParentChoice choice = ParentChoice.BestLooking;
     [Tooltip("The same seed always gives the same breeding results.")] public int seed = 7;
-    public bool showPanel = true;
+    [Tooltip("Middle of the empty bed for the player's own plants.")] public Vector3 newBedPosition = new Vector3(8f, 0f, -4.6f);
 
     public int Generation { get; private set; } = 1;
     public IReadOnlyList<float> History => history;
+    /// <summary>Something in the garden changed, so the menu should redraw.</summary>
+    public event Action Changed;
 
+    public const int NewSpots = 12;
+    private readonly PlantHealth[] newPlants = new PlantHealth[NewSpots];
     private readonly List<float> history = new List<float>();
+    private Transform newBed;
+    private int nextSpot, lastNumber;
     private System.Random random;
-    private string comparison;
-    private GUIStyle text;
 
-    private void Awake() { random = new System.Random(seed); }
+    private void Awake()
+    {
+        random = new System.Random(seed);
+        BuildNewBed();
+        gameObject.AddComponent<BreedingMenu>();
+    }
 
     private void Update()
     {
-        if (history.Count == 0 && PlantHealth.All.Count > 0) history.Add(Score());
+        if (history.Count == 0 && PlantHealth.All.Count > 0) { NumberPlants(); history.Add(Score()); }
         Keyboard keys = Keyboard.current;
         if (keys == null) return;
-        if (keys.pKey.wasPressedThisFrame) showPanel = !showPanel;
         if (keys.nKey.wasPressedThisFrame) BreedNextGeneration();
         if (keys.mKey.wasPressedThisFrame) NextChoice();
-        if (keys.kKey.wasPressedThisFrame) Compare();
     }
+
+    private void NumberPlants()
+    {
+        foreach (PlantHealth plant in PlantHealth.All) if (plant.Number == 0) plant.Number = ++lastNumber;
+    }
+
+    // ------------------------------------------------------------------ the player's own breeding
+
+    /// <summary>Crosses two plants. Every seed is different, because crossover is different every time.</summary>
+    public List<Candidate> MakeSeeds(PlantHealth mother, PlantHealth father, int count)
+    {
+        var seeds = new List<Candidate>();
+        for (int i = 0; i < count; i++)
+        {
+            Candidate seedling = PlantGeneticAlgorithm.Breed(mother.Genes, father.Genes, random);
+            seedling.mother = mother.Label;
+            seedling.father = father.Label;
+            seeds.Add(seedling);
+        }
+        return seeds;
+    }
+
+    /// <summary>Plants a seed in the new bed. The flower model comes from "looksLike". When the bed is full the oldest plant is replaced.</summary>
+    public PlantHealth PlantSeed(Candidate seedling, PlantHealth looksLike)
+    {
+        if (newBed == null || looksLike == null) return null;
+        int spot = nextSpot++ % NewSpots;
+        PlantHealth plant = Instantiate(looksLike, newBed), old = newPlants[spot];
+        if (old != null) { old.gameObject.SetActive(false); Destroy(old.gameObject); }
+        plant.transform.localPosition = new Vector3(-2.45f + spot % 4 * 1.63f, 0.065f, 1.2f - spot / 4 * 1.2f);
+        plant.BecomeChildOf(looksLike, seedling, ++lastNumber);
+        newPlants[spot] = plant;
+        Changed?.Invoke();
+        return plant;
+    }
+
+    /// <summary>Copies an existing flower bed without its flowers and puts it on free ground.</summary>
+    private void BuildNewBed()
+    {
+        GameObject original = GameObject.Find("Cultivated flower plot 02");
+        if (original == null) return;
+        GameObject bed = Instantiate(original, original.transform.parent);
+        bed.name = "New plant bed";
+        for (int i = bed.transform.childCount - 1; i >= 0; i--)
+        {
+            string part = bed.transform.GetChild(i).name;
+            if (!part.StartsWith("Rich") && !part.StartsWith("Timber") && !part.StartsWith("Cultivation")) DestroyImmediate(bed.transform.GetChild(i).gameObject);
+        }
+        // Clear bushes that stand in the way.
+        foreach (Transform t in FindObjectsByType<Transform>())
+            if (t.name.StartsWith("Bush_") && Mathf.Abs(t.position.x - newBedPosition.x) < 4.4f && Mathf.Abs(t.position.z - newBedPosition.z) < 2.9f) t.gameObject.SetActive(false);
+        // Rest it on the highest ground under it.
+        bed.SetActive(false);
+        Physics.SyncTransforms();
+        float top = float.NegativeInfinity;
+        for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++)
+                if (GardenMap.Surface(newBedPosition.x + x * 1.8f, newBedPosition.z + z * 1.1f, out RaycastHit hit)) top = Mathf.Max(top, hit.point.y);
+        bed.transform.position = new Vector3(newBedPosition.x, float.IsNegativeInfinity(top) ? 0f : top, newBedPosition.z);
+        bed.SetActive(true);
+        newBed = bed.transform;
+    }
+
+    // ------------------------------------------------------------------ the whole garden
 
     /// <summary>Replaces every plant with a child of two plants from the current garden.</summary>
     public void BreedNextGeneration()
@@ -44,11 +115,12 @@ public sealed class GardenGenetics : MonoBehaviour
         if (history.Count == 0) history.Add(Score());
         List<Candidate> children = PlantGeneticAlgorithm.NextGeneration(parents, goal, choice, random);
         for (int i = 0; i < children.Count; i++) PlantHealth.All[i].Plant(children[i]);
-        // These are new plants, so what the ants learned about the old ones is no longer true.
+        // These are new plants, so what the insects learned about the old ones is no longer true.
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
-            if (bug != null && bug.TryGetComponent(out PestBrain brain)) brain.Memory.Clear();
+            if (bug != null && bug.TryGetComponent(out InsectBrain brain)) brain.Memory.Clear();
         Generation++;
         history.Add(Score());
+        Changed?.Invoke();
     }
 
     private static List<Candidate> Garden()
@@ -63,56 +135,25 @@ public sealed class GardenGenetics : MonoBehaviour
     }
 
     private float Score() => PlantGeneticAlgorithm.AverageScore(Garden(), goal);
-    private void NextChoice() { choice = (ParentChoice)(((int)choice + 1) % 3); }
 
-    private void Compare()
+    public void NextChoice()
     {
-        comparison = "After 20 generations, average of 10 runs:";
+        choice = (ParentChoice)(((int)choice + 1) % 3);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Compares the three ways to choose parents over 20 generations, without graphics.</summary>
+    public string Compare()
+    {
+        string text = "After 20 generations, average of 10 gardens:";
         foreach (ParentChoice way in new[] { ParentChoice.Random, ParentChoice.BestLooking, ParentChoice.BestGenes })
         {
             PlantGeneticAlgorithm.Result r = PlantGeneticAlgorithm.Experiment(way, goal);
-            comparison += $"\n{Name(way)}: {r.startScore:0.00} to {r.endScore:0.00}, variety {r.endDiversity:0.00}";
+            text += $"\n{Name(way)}: score {r.startScore:0.00} to {r.endScore:0.00}, variety {r.endDiversity:0.00}";
         }
+        return text;
     }
 
-    private static string Name(ParentChoice way) =>
+    public static string Name(ParentChoice way) =>
         way == ParentChoice.Random ? "Random" : way == ParentChoice.BestLooking ? "Best looking" : "Best genes";
-
-    private void OnGUI()
-    {
-        if (!showPanel || PlantHealth.All.Count == 0) return;
-        if (text == null) text = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
-        float scale = Mathf.Max(1f, Screen.height / 900f);
-        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-        GUILayout.BeginArea(new Rect(14f, 58f, 300f, comparison == null ? 262f : 340f), GUI.skin.box);
-
-        float growth = 0f, resistance = 0f, size = 0f;
-        foreach (PlantHealth plant in PlantHealth.All)
-        {
-            growth += plant.Genes.genome.Value(Trait.Growth);
-            resistance += plant.Genes.genome.Value(Trait.Resistance);
-            size += plant.Genes.genome.Value(Trait.Size);
-        }
-        int n = PlantHealth.All.Count;
-        GUILayout.Label($"Plant breeding   Generation {Generation}", text);
-        GUILayout.Label($"Average genes: growth {growth / n:0.00}  resistance {resistance / n:0.00}  size {size / n:0.00}", text);
-
-        // One bar per generation; the last 24 are shown.
-        Rect chart = GUILayoutUtility.GetRect(280f, 64f);
-        int first = Mathf.Max(0, history.Count - 24);
-        for (int i = first; i < history.Count; i++)
-        {
-            float h = chart.height * Mathf.Clamp01(history[i]);
-            GUI.color = new Color(0.45f, 0.85f, 0.45f);
-            GUI.DrawTexture(new Rect(chart.x + (i - first) * 11.5f, chart.yMax - h, 9f, h), Texture2D.whiteTexture);
-        }
-        GUI.color = Color.white;
-
-        if (GUILayout.Button("N  |  Next generation")) BreedNextGeneration();
-        if (GUILayout.Button("M  |  Parents: " + Name(choice))) NextChoice();
-        if (GUILayout.Button("K  |  Compare the three ways")) Compare();
-        if (comparison != null) GUILayout.Label(comparison, text);
-        GUILayout.Label("P  |  Hide this panel", text);
-        GUILayout.EndArea();
-    }
 }
