@@ -3,8 +3,8 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Connects plants, pests, predators and pollinators. Builds the pathfinding grid, adds new pests over
-/// time and looks after the ant colony: its nest, its food trail and its alarm smell.
-/// Press G in Play mode to see what each ant is thinking and where the smells are (green food, red alarm).
+/// time and looks after the ant nest (food trail and alarm smell) and the bee hive (dances and honey).
+/// Press G in Play mode to see what each insect is thinking and where the smells are (green food, red alarm).
 /// </summary>
 [DefaultExecutionOrder(-50)]
 public sealed class GardenEcosystem : MonoBehaviour
@@ -20,6 +20,13 @@ public sealed class GardenEcosystem : MonoBehaviour
     public ScentMap FoodTrail { get; private set; }
     public ScentMap Alarm { get; private set; }
     public int Deliveries { get; private set; }
+
+    [Tooltip("Bees live here. Moved to the closest free ground when the game starts.")] public Vector3 hivePosition = new Vector3(0.4f, 0f, 9.5f);
+    public int maximumButterflies = 6;
+    public Vector3 HiveDoor { get; private set; }
+    public float Honey { get; private set; }
+    private PlantHealth danceAbout;
+    private float danceQuality, danceTime;
 
     public PestGrid Grid { get; private set; }
     public Transform Player { get; private set; }
@@ -37,6 +44,8 @@ public sealed class GardenEcosystem : MonoBehaviour
         FoodTrail = new ScentMap(45f);
         Alarm = new ScentMap(8f);
         Deliveries = spawned = 0;
+        Honey = 0f;
+        danceAbout = null;
         if (GetComponent<GardenGenetics>() == null) gameObject.AddComponent<GardenGenetics>();
     }
     private void OnDestroy() { if (Instance == this) Instance = null; }
@@ -47,6 +56,7 @@ public sealed class GardenEcosystem : MonoBehaviour
         player = FindAnyObjectByType<HarvestFirstPersonController>(FindObjectsInactive.Include);
         spawnTimer = newPestEvery;
         BuildNest();
+        BuildHive();
     }
 
     private void BuildNest()
@@ -58,6 +68,53 @@ public sealed class GardenEcosystem : MonoBehaviour
         mound.transform.position = Nest;
         mound.transform.localScale = new Vector3(0.9f, 0.35f, 0.9f);
         mound.GetComponent<Renderer>().material.color = new Color(0.33f, 0.2f, 0.11f);
+    }
+
+    private void BuildHive()
+    {
+        // An old-fashioned straw hive: four rings, each smaller than the one below.
+        Vector3 ground = Grid.ClosestOpen(hivePosition);
+        var hive = new GameObject("Bee hive");
+        hive.transform.position = ground;
+        for (int i = 0; i < 4; i++) HivePart(hive.transform, new Vector3(0f, 0.12f + i * 0.17f, 0f), new Vector3(0.8f - i * 0.16f, 0.26f, 0.8f - i * 0.16f), new Color(0.86f, 0.64f, 0.27f));
+        HivePart(hive.transform, new Vector3(0f, 0.17f, -0.36f), new Vector3(0.16f, 0.14f, 0.1f), new Color(0.2f, 0.12f, 0.06f));
+        HiveDoor = ground + new Vector3(0f, 0.3f, -0.55f);
+    }
+
+    private static void HivePart(Transform hive, Vector3 at, Vector3 size, Color colour)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        Destroy(part.GetComponent<Collider>());
+        part.transform.SetParent(hive, false);
+        part.transform.localPosition = at;
+        part.transform.localScale = size;
+        part.GetComponent<Renderer>().material.color = colour;
+    }
+
+    public void StoreHoney(float nectar) { Honey += nectar; }
+
+    /// <summary>A bee danced about a good plant. Only the best recent dance is kept.</summary>
+    public void TellBees(PlantHealth plant, float quality)
+    {
+        if (danceAbout != null && Time.time - danceTime < 40f && danceQuality > quality) return;
+        danceAbout = plant;
+        danceQuality = quality;
+        danceTime = Time.time;
+    }
+
+    /// <summary>A bee leaving the hive follows a fresh dance with a chance that grows with its quality.</summary>
+    public PlantHealth HearDance() =>
+        danceAbout != null && Time.time - danceTime < 40f && Random.value < Mathf.Clamp01(danceQuality) ? danceAbout : null;
+
+    /// <summary>A cocoon opened.</summary>
+    public void AddButterfly(Vector3 where)
+    {
+        GardenBugMotion template = null;
+        int count = 0;
+        foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
+            if (bug != null && bug.Species == GardenBugMotion.BugKind.Butterfly) { template = bug; count++; }
+        if (template == null || count >= maximumButterflies) return;
+        Instantiate(template, where, template.transform.rotation).name = "Butterfly from cocoon " + (count + 1);
     }
 
     /// <summary>An ant brought food home. Well-fed colonies raise the next worker sooner.</summary>
@@ -103,12 +160,12 @@ public sealed class GardenEcosystem : MonoBehaviour
             float x = plant.Base.x - where.x, z = plant.Base.z - where.z, d = x * x + z * z;
             if (d < closest) { closest = d; best = plant; }
         }
-        if (best != null) best.Pollinate();
+        if (best != null) best.Pollinate(false);
     }
 
     private void OnGUI()
     {
-        if (!showStatus) return;
+        if (!showStatus || BreedingMenu.IsOpen) return;
         if (label == null) label = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 12 };
         float scale = Mathf.Max(1f, Screen.height / 900f), width = Screen.width / scale;
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
@@ -116,7 +173,7 @@ public sealed class GardenEcosystem : MonoBehaviour
         foreach (PlantHealth plant in PlantHealth.All) if (plant.health > 0.6f) healthy++;
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
             if (bug != null && bug.Species == GardenBugMotion.BugKind.Ant && !bug.IsCaught) pests++;
-        GUI.Box(new Rect(width - 344f, 54f, 330f, 28f), $"Healthy plants {healthy}/{PlantHealth.All.Count}   Ants {pests}   Food trips {Deliveries}   G: AI", label);
+        GUI.Box(new Rect(width - 394f, 54f, 380f, 28f), $"Healthy plants {healthy}/{PlantHealth.All.Count}   Ants {pests}   Food trips {Deliveries}   Honey {Honey:0}   G: AI", label);
 
         Camera cam = Camera.main;
         if (!showThoughts || cam == null) return;
@@ -128,11 +185,10 @@ public sealed class GardenEcosystem : MonoBehaviour
         }
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
         {
-            if (bug == null || bug.IsCaught || !bug.TryGetComponent(out PestBrain brain)) continue;
+            if (bug == null || bug.IsCaught || !bug.TryGetComponent(out InsectBrain brain)) continue;
             Vector3 s = cam.WorldToScreenPoint(bug.Position + Vector3.up * 0.25f);
             if (s.z <= 0f) continue;
-            string text = brain.Current + (brain.Target != null ? $"\n{brain.Target.name} ({brain.TargetScore:0.0})" : "") + $"\nhunger {brain.hunger:0.0}";
-            GUI.Box(new Rect(s.x / scale - 60f, (Screen.height - s.y) / scale - 56f, 120f, 52f), text, label);
+            GUI.Box(new Rect(s.x / scale - 66f, (Screen.height - s.y) / scale - 70f, 132f, 66f), bug.Species + ": " + brain.Thought, label);
         }
     }
 

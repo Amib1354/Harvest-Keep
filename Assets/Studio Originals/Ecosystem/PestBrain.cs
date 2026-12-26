@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Pest AI: a finite state machine with context-aware target choice.
+/// Ant: a finite state machine with context-aware target choice.
 ///   Searching  -> explore, or follow a food trail left by other ants, until a plant is noticed
 ///   Detecting  -> stop and collect every plant in range
 ///   Evaluating -> score each plant and pick the best one
@@ -11,11 +11,10 @@ using UnityEngine;
 ///   Feeding    -> eat until full, or until the plant is no longer worth it
 ///   Returning  -> carry the food to the nest and leave a scent trail for the others
 ///   Fleeing    -> run when a spider or the player gets close (can interrupt any state)
-/// Each ant also has a memory (AntMemory) of which plants were good or dangerous.
+/// Each ant also has a memory (InsectMemory) of which plants were good or dangerous.
 /// GardenBugMotion moves the body; this class only decides where to go.
 /// </summary>
-[RequireComponent(typeof(GardenBugMotion))]
-public sealed class PestBrain : MonoBehaviour
+public sealed class PestBrain : InsectBrain
 {
     public enum State { Searching, Detecting, Evaluating, Moving, Feeding, Returning, Fleeing }
 
@@ -35,55 +34,42 @@ public sealed class PestBrain : MonoBehaviour
     public Weights weights = new Weights();
     public float senseRadius = 3f, walkSpeed = 0.55f, fleeSpeed = 0.95f, bitePerSecond = 0.045f;
     public float spiderFear = 1.3f, playerFear = 1.4f;
-    [Range(0f, 1f)] public float hunger = 0.8f;
 
     public State Current { get; private set; } = State.Searching;
     public PlantHealth Target { get; private set; }
     public float TargetScore { get; private set; }
     public IReadOnlyList<Vector3> Path => path;
-    public AntMemory Memory { get; } = new AntMemory();
+    public override string Thought => Current + (Target != null ? $"\n{Target.Label} ({TargetScore:0.0})" : "") + $"\nhunger {hunger:0.0}";
     /// <summary>Food being carried home.</summary>
     public float Load { get; private set; }
 
-    private GardenBugMotion body;
-    private readonly List<Vector3> path = new List<Vector3>();
     private readonly List<PlantHealth> noticed = new List<PlantHealth>();
-    private readonly List<PestGrid.Danger> dangers = new List<PestGrid.Danger>();
-    private int waypoint;
-    private float timer, recheck, stuckTime, scan, eaten, eatingTime, trailStrength;
+    private float recheck, scan, eaten, eatingTime, trailStrength;
     private bool wasCaught;
     private Vector3 heading = Vector3.forward;
-    private Vector3 lastPosition;
 
-    private void Awake() { body = GetComponent<GardenBugMotion>(); }
-
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         hunger = UnityEngine.Random.Range(0.55f, 1f);
-        body.driven = true;
         Enter(State.Searching);
     }
 
-    private void OnDisable() { LeaveTarget(); if (body != null) body.driven = false; }
+    protected override void OnDisable() { LeaveTarget(); base.OnDisable(); }
 
-    private void Update()
+    /// <summary>Eaten by a spider: warn the others and drop everything. The body reappears at home later.</summary>
+    protected override void Caught(GardenEcosystem garden, float dt)
     {
-        GardenEcosystem garden = GardenEcosystem.Instance;
-        if (garden == null || garden.Grid == null) return;
-        if (body.IsCaught)
-        {
-            // Eaten by a spider: forget everything. The body reappears at home later.
-            if (!wasCaught) { RememberDanger(garden); Load = 0f; }
-            wasCaught = true;
-            LeaveTarget();
-            path.Clear();
-            Enter(State.Searching);
-            return;
-        }
-        wasCaught = false;
+        if (!wasCaught) { RememberDanger(garden); Load = 0f; }
+        wasCaught = true;
+        LeaveTarget();
+        path.Clear();
+        Enter(State.Searching);
+    }
 
-        float dt = Time.deltaTime;
-        timer -= dt;
+    protected override void Think(GardenEcosystem garden, float dt)
+    {
+        wasCaught = false;
         hunger = Mathf.Min(1f, hunger + dt * 0.012f);
         if (Current != State.Feeding) Memory.TrackIntake(0f, dt);
         if (Current != State.Fleeing && Threat(out Vector3 threat, 1f))
@@ -218,7 +204,7 @@ public sealed class PestBrain : MonoBehaviour
             trail = garden.FoodTrail.At(plant.Base);
             danger = Mathf.Max(danger, garden.Alarm.At(plant.Base));
         }
-        float remembered = (Memory.Expect(plant, Time.time) - AntMemory.Unknown) * 2f;
+        float remembered = (Memory.Expect(plant, Time.time) - InsectMemory.Unknown) * 2f;
         int others = plant.Feeders - (plant == Target ? 1 : 0);
         return weights.scent * plant.scent
              + weights.weakness * (1f - plant.health)
@@ -351,34 +337,6 @@ public sealed class PestBrain : MonoBehaviour
 
     // ------------------------------------------------------------------ helpers
 
-    private bool Plan(GardenEcosystem garden, Vector3 goal)
-    {
-        waypoint = 0;
-        stuckTime = 0f;
-        return garden.Grid.FindPath(body.Position, goal, dangers, path);
-    }
-
-    /// <summary>Walks along the path. Returns false when it is finished.</summary>
-    private bool Follow(float speed)
-    {
-        while (waypoint < path.Count && Flat(path[waypoint] - body.Position) < 0.12f) waypoint++;
-        if (waypoint >= path.Count) { path.Clear(); body.driveSpeed = 0f; return false; }
-        body.driveGoal = path[waypoint];
-        body.driveSpeed = speed;
-        stuckTime = Flat(body.Position - lastPosition) < 0.02f * Time.deltaTime ? stuckTime + Time.deltaTime : 0f;
-        lastPosition = body.Position;
-        if (stuckTime > 1.5f) { path.Clear(); return false; }
-        return true;
-    }
-
-    private Vector3 Beside(PlantHealth plant)
-    {
-        Vector3 side = body.Position - plant.Base;
-        side.y = 0f;
-        if (side.sqrMagnitude < 0.001f) side = Vector3.right;
-        return plant.Base + side.normalized * (plant.Radius * 0.6f);
-    }
-
     private bool Threat(out Vector3 where, float caution)
     {
         where = default;
@@ -386,7 +344,8 @@ public sealed class PestBrain : MonoBehaviour
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
         {
             if (bug == null || bug.Species != GardenBugMotion.BugKind.Spider) continue;
-            float d = Flat(bug.Position - body.Position) / (spiderFear * caution);
+            // A spider that keeps still is hard to see.
+            float d = Flat(bug.Position - body.Position) / (spiderFear * caution * (bug.IsMoving ? 1f : 0.35f));
             if (d < closest) { closest = d; where = bug.Position; }
         }
         Transform player = GardenEcosystem.Instance.Player;
@@ -402,7 +361,7 @@ public sealed class PestBrain : MonoBehaviour
     {
         dangers.Clear();
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
-            if (bug != null && bug.Species == GardenBugMotion.BugKind.Spider)
+            if (bug != null && bug.Species == GardenBugMotion.BugKind.Spider && bug.IsMoving)
                 dangers.Add(new PestGrid.Danger { position = bug.Position, radius = 2.4f, weight = 8f });
         Transform player = GardenEcosystem.Instance.Player;
         if (player != null) dangers.Add(new PestGrid.Danger { position = player.position, radius = 2f, weight = 6f });
@@ -413,13 +372,5 @@ public sealed class PestBrain : MonoBehaviour
         if (Target != null) Target.Feeders = Mathf.Max(0, Target.Feeders - 1);
         Target = null;
         if (body != null) body.driveLook = null;
-    }
-
-    private static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.yellow;
-        for (int i = Mathf.Max(1, waypoint); i < path.Count; i++) Gizmos.DrawLine(path[i - 1] + Vector3.up * 0.1f, path[i] + Vector3.up * 0.1f);
     }
 }

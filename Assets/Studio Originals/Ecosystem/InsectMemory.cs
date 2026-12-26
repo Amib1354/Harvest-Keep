@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// What one ant has learned. For each plant it remembers how good the meal was (0 = awful, 1 = great).
+/// What one insect has learned. For each plant (or kind of flower) it remembers how good the meal was (0 = awful, 1 = great).
 /// An unknown plant counts as 0.5. Old memories slowly fade back to 0.5.
 /// </summary>
-public sealed class AntMemory
+public sealed class InsectMemory
 {
     public const float Unknown = 0.5f;
     public float learningRate = 0.5f, halfLife = 90f;
@@ -13,7 +13,7 @@ public sealed class AntMemory
     private struct Entry { public float value, time; }
     private readonly Dictionary<object, Entry> plants = new Dictionary<object, Entry>();
 
-    /// <summary>The ant's average food per second over about the last 45 seconds, walking time included.</summary>
+    /// <summary>The insect's average food per second over about the last 45 seconds, walking time included.</summary>
     public float AverageIntake { get; private set; }
 
     /// <summary>

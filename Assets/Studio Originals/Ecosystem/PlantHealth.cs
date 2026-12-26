@@ -21,6 +21,15 @@ public sealed class PlantHealth : MonoBehaviour
 
     /// <summary>The genes of this plant and what they look like.</summary>
     public Candidate Genes { get; private set; }
+    /// <summary>Counts up in the garden, so every plant has its own name such as "Poppy 9".</summary>
+    public int Number { get; set; }
+    public string Label => $"{name} {Number}";
+    /// <summary>Food for bees and butterflies, 0 to 1. Refills in daylight.</summary>
+    public float Nectar { get; private set; } = 1f;
+    /// <summary>The smell a bitten plant gives off, 0 to 1. Ladybugs follow it.</summary>
+    public float Distress { get; private set; }
+    /// <summary>The top of the flower, where flying insects land.</summary>
+    public Vector3 Flower => Base + flowerOffset * CurrentSize;
     public int Feeders { get; set; }
     public int TimesPollinated { get; private set; }
     public float Radius { get; private set; } = 0.3f;
@@ -30,7 +39,7 @@ public sealed class PlantHealth : MonoBehaviour
     private Renderer[] renderers;
     private MaterialPropertyBlock block;
     private float shownWilt = -1f, lastBite = -99f, grown = 1f;
-    private Vector3 modelScale;
+    private Vector3 modelScale, flowerOffset;
     private Color tint = Color.white;
 
     private void Awake()
@@ -38,6 +47,11 @@ public sealed class PlantHealth : MonoBehaviour
         renderers = GetComponentsInChildren<Renderer>(true);
         block = new MaterialPropertyBlock();
         modelScale = transform.localScale;
+        if (renderers.Length > 0)
+        {
+            Bounds b = VisibleBounds();
+            flowerOffset = new Vector3(b.center.x, b.max.y, b.center.z) - Base;
+        }
         PlantFounder();
     }
 
@@ -61,6 +75,38 @@ public sealed class PlantHealth : MonoBehaviour
         grown = 0f;
     }
 
+    /// <summary>The box around the plant as you see it now. Animated flowers bend, so their pose is measured, not guessed.</summary>
+    public Bounds VisibleBounds()
+    {
+        var box = new Bounds();
+        bool first = true;
+        foreach (Renderer r in renderers)
+        {
+            if (r == null) continue;
+            Bounds b = r.bounds;
+            if (r is SkinnedMeshRenderer skin && skin.sharedMesh != null)
+            {
+                var pose = new Mesh();
+                skin.BakeMesh(pose, true);
+                b = GeometryUtility.CalculateBounds(pose.vertices, skin.transform.localToWorldMatrix);
+                Destroy(pose);
+            }
+            if (first) box = b; else box.Encapsulate(b);
+            first = false;
+        }
+        return box;
+    }
+
+    /// <summary>Turns a copy of the mother plant into her child.</summary>
+    public void BecomeChildOf(PlantHealth mother, Candidate seedling, int number)
+    {
+        name = mother.name;
+        modelScale = mother.modelScale;
+        flowerOffset = mother.flowerOffset;
+        Number = number;
+        Plant(seedling);
+    }
+
     /// <summary>Turns genes into something you can see and something the ants can taste.</summary>
     private void Show(Candidate genes)
     {
@@ -76,8 +122,8 @@ public sealed class PlantHealth : MonoBehaviour
         ApplyScale();
     }
 
-    private void ApplyScale() =>
-        transform.localScale = modelScale * (Mathf.Lerp(0.65f, 1.3f, Genes.visible[(int)Trait.Size]) * Mathf.Lerp(0.35f, 1f, Mathf.SmoothStep(0f, 1f, grown)));
+    private float CurrentSize => Mathf.Lerp(0.65f, 1.3f, Genes.visible[(int)Trait.Size]) * Mathf.Lerp(0.35f, 1f, Mathf.SmoothStep(0f, 1f, grown));
+    private void ApplyScale() { transform.localScale = modelScale * CurrentSize; }
 
     /// <summary>
     /// A pest takes a bite. Returns how much food it really got. Resistant plants give less, and a
@@ -88,13 +134,23 @@ public sealed class PlantHealth : MonoBehaviour
         float eaten = Mathf.Min(health, amount * (1f - 0.75f * resistance) * Mathf.Lerp(0.1f, 1f, health));
         health -= eaten;
         lastBite = Time.time;
+        Distress = Mathf.Min(1f, Distress + eaten * 8f);
         return eaten;
     }
 
-    public void Pollinate()
+    /// <summary>An insect drinks. Returns how much nectar it really got.</summary>
+    public float TakeNectar(float amount)
+    {
+        float got = Mathf.Min(Nectar, amount);
+        Nectar -= got;
+        return got;
+    }
+
+    /// <summary>Pollen from another flower of the same kind (crossed) helps much more.</summary>
+    public void Pollinate(bool crossed)
     {
         TimesPollinated++;
-        health = Mathf.Min(1f, health + 0.03f);
+        health = Mathf.Min(1f, health + (crossed ? 0.05f : 0.02f));
     }
 
     private void Update()
@@ -102,6 +158,9 @@ public sealed class PlantHealth : MonoBehaviour
         // Plants recover in daylight once they have been left alone for a few seconds.
         if (Time.time - lastBite > 3f && health < 1f)
             health = Mathf.Min(1f, health + (0.004f + 0.012f * growth) * DayNightCycle.Daylight * Time.deltaTime);
+
+        Nectar = Mathf.Min(1f, Nectar + (0.005f + 0.01f * growth) * health * DayNightCycle.Daylight * Time.deltaTime);
+        Distress = Mathf.MoveTowards(Distress, 0f, Distress * 0.07f * Time.deltaTime + 0.001f * Time.deltaTime);
 
         if (grown < 1f) { grown = Mathf.Min(1f, grown + (0.12f + 0.3f * growth) * Time.deltaTime); ApplyScale(); }
 

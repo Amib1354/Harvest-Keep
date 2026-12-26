@@ -34,7 +34,7 @@ public class GardenBugMotion : MonoBehaviour
     private bool[] visible;
     private GardenBugMotion prey;
     private BugKind species;
-    // PestBrain (or any other controller) can steer a ground bug through these.
+    // An InsectBrain steers the body through these.
     [System.NonSerialized] public bool driven;
     [System.NonSerialized] public Vector3 driveGoal;
     [System.NonSerialized] public float driveSpeed;
@@ -74,13 +74,27 @@ public class GardenBugMotion : MonoBehaviour
             if (motion == null) motion = root.AddComponent<GardenBugMotion>();
             motion.kind = k;
             motion.Initialize();
-            if (k == BugKind.Ant && root.GetComponent<PestBrain>() == null) root.AddComponent<PestBrain>();
+            if (GardenEcosystem.Instance != null) AddBrain(root, k);
             if (k == BugKind.Butterfly || k == BugKind.Ladybug || k == BugKind.Ant || k == BugKind.Spider)
             {
                 var appearance = root.GetComponent<GardenBugAppearance>();
                 if (appearance == null) appearance = root.AddComponent<GardenBugAppearance>();
                 appearance.Apply(k);
             }
+        }
+    }
+
+    private static void AddBrain(GameObject bug, BugKind k)
+    {
+        if (bug.GetComponent<InsectBrain>() != null) return;
+        switch (k)
+        {
+            case BugKind.Ant: bug.AddComponent<PestBrain>(); break;
+            case BugKind.Bee: bug.AddComponent<BeeBrain>(); break;
+            case BugKind.Butterfly: bug.AddComponent<ButterflyBrain>(); break;
+            case BugKind.Ladybug: bug.AddComponent<LadybugBrain>(); break;
+            case BugKind.Spider: bug.AddComponent<SpiderBrain>(); break;
+            case BugKind.Caterpillar: bug.AddComponent<CaterpillarBrain>(); break;
         }
     }
 
@@ -143,12 +157,14 @@ public class GardenBugMotion : MonoBehaviour
             pos.y = goal.y = home.y;
             for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = visible[i];
         }
-        if (species == BugKind.Butterfly || species == BugKind.Bee) Fly(dt);
+        bool flier = species == BugKind.Butterfly || species == BugKind.Bee;
+        if (driven && flier) DriveFlight(dt);
+        else if (driven) Drive(dt);
+        else if (flier) Fly(dt);
         else if (species == BugKind.Spider) Spider(dt);
         else if (species == BugKind.Caterpillar) Caterpillar(dt);
-        else if (driven) Drive(dt);
         else Crawl(dt);
-        if (species == BugKind.Ant || species == BugKind.Spider) StickToGround(dt);
+        if (species == BugKind.Ant || species == BugKind.Spider || (driven && !flier)) StickToGround(dt);
         transform.position = pos;
         transform.rotation = facing;
         DriveWalkCycle(dt);
@@ -193,6 +209,25 @@ public class GardenBugMotion : MonoBehaviour
         }
         else if (driveLook.HasValue) Face(driveLook.Value - pos, dt);
         SetAnimator(IsMoving ? 1f : 0.3f);
+    }
+
+    // Flies towards the point chosen by the brain. Speed 0 means: land there and sit still.
+    private void DriveFlight(float dt)
+    {
+        IsMoving = driveSpeed > 0.01f;
+        Vector3 goalNow = driveGoal, before = pos;
+        if (IsMoving)
+        {
+            float t = Time.time + phase;
+            goalNow.y += Mathf.Sin(t * 5f) * 0.05f;
+            // Butterflies do not fly straight.
+            if (species == BugKind.Butterfly && (driveGoal - pos).sqrMagnitude > 0.5f)
+                goalNow += new Vector3(Mathf.Sin(t * 2.7f), Mathf.Sin(t * 4.1f) * 0.8f + 0.5f, Mathf.Cos(t * 2.3f)) * 0.6f;
+        }
+        pos = Vector3.SmoothDamp(pos, goalNow, ref velocity, 0.2f, IsMoving ? driveSpeed : 0.5f, dt);
+        if ((pos - before).magnitude > 0.12f * dt) Face(pos - before, dt);
+        CrawlPhase += dt * 6f;
+        SetAnimator(IsMoving ? 1f : 0.1f);
     }
 
     // Follows hills, bed edges and the path instead of floating at one height.
@@ -353,9 +388,10 @@ public class GardenBugMotion : MonoBehaviour
         return best;
     }
 
-    private void Catch()
+    /// <summary>Hides the insect. It comes back at its home after some seconds.</summary>
+    public void Catch(float seconds = 6f)
     {
-        caughtTime = 6f;
+        caughtTime = seconds;
         IsMoving = false;
         foreach (var r in renderers) r.enabled = false;
     }
