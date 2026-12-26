@@ -5,12 +5,6 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 
-/// <summary>
-/// The big breeding menu (key P). Left: every plant in the garden. Right: the two chosen parents,
-/// the Breed button and three seeds to choose from. Bottom: tools for the whole garden.
-/// The menu is built by this script, so nothing has to be set up in the scene.
-/// It only shows things and passes clicks on; the breeding itself is in GardenGenetics.
-/// </summary>
 public sealed class BreedingMenu : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
@@ -56,15 +50,12 @@ public sealed class BreedingMenu : MonoBehaviour
         if (keys.kKey.wasPressedThisFrame) { if (!IsOpen) Open(); Compare(); }
     }
 
-    // ------------------------------------------------------------------ what the buttons do
-
     public void Open()
     {
         if (IsOpen || PlantHealth.All.Count == 0) return;
         if (root == null) Build();
         IsOpen = true;
         root.SetActive(true);
-        // Stop walking and free the mouse.
         if (walker == null) walker = FindAnyObjectByType<HarvestFirstPersonController>(FindObjectsInactive.Include);
         walking = walker != null && walker.enabled;
         if (walking) walker.enabled = false;
@@ -79,7 +70,6 @@ public sealed class BreedingMenu : MonoBehaviour
         if (walking) walker.enabled = true;
     }
 
-    /// <summary>First click: mother. Second click: father. Clicking a chosen plant takes it away again.</summary>
     public void Pick(PlantHealth plant)
     {
         if (plant == Mother) Mother = null;
@@ -113,8 +103,6 @@ public sealed class BreedingMenu : MonoBehaviour
 
     private void Compare() { comparison = genetics.Compare(); Refresh(); }
 
-    // ------------------------------------------------------------------ drawing the menu
-
     private void Build()
     {
         if (FindAnyObjectByType<EventSystem>() == null) new GameObject("Event system", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -137,7 +125,6 @@ public sealed class BreedingMenu : MonoBehaviour
 
         header = Block(panel, "List header", Color.clear, 30f, 76f, 1020f, 44f);
 
-        // The list of plants scrolls inside a window.
         RectTransform window = Block(panel, "Plant list", new Color(0.06f, 0.09f, 0.075f), 30f, 124f, 1020f, 640f);
         window.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
         grid = Block(window, "Content", Color.clear, 0f, 0f, 1020f, 0f);
@@ -160,9 +147,7 @@ public sealed class BreedingMenu : MonoBehaviour
     private void Refresh()
     {
         if (!IsOpen) return;
-        // The whole garden was replaced, so the parents of these seeds are gone.
         if (seeds.Count > 0 && seedsFrom != genetics.Generation) { seeds.Clear(); message = "The garden has new plants now. Breed again to get new seeds."; }
-        // A plant that was replaced in the new bed cannot be a parent any more.
         if (Mother == null || !Mother.isActiveAndEnabled) { Mother = null; seeds.Clear(); }
         if (Father == null || !Father.isActiveAndEnabled) { Father = null; seeds.Clear(); }
         portraits.Clean(seeds);
@@ -249,7 +234,6 @@ public sealed class BreedingMenu : MonoBehaviour
         Press(bottom, "Parents: " + GardenGenetics.Name(genetics.choice) + "  (M)", Quiet, 295f, 80f, 290f, 44f, genetics.NextChoice);
         Press(bottom, "Compare the three ways  (K)", Quiet, 20f, 134f, 565f, 42f, Compare);
 
-        // One bar per generation: the average genetic score of the garden.
         Label(bottom, "Garden score per generation", 640f, 10f, 420f, 28f, 17f, Pale);
         int first = Mathf.Max(0, genetics.History.Count - 24);
         for (int i = first; i < genetics.History.Count; i++)
@@ -260,9 +244,6 @@ public sealed class BreedingMenu : MonoBehaviour
         Label(bottom, comparison ?? "Press Compare to test random parents, best looking parents and best genes.", 1120f, 10f, 620f, 170f, 18f, comparison == null ? Pale : Color.white);
     }
 
-    // ------------------------------------------------------------------ small building blocks
-
-    /// <summary>One bar per trait. With two parents given, a white line marks the average of the parents.</summary>
     private static void Bars(RectTransform on, Candidate genes, float x, float y, float width, float step, float size, Candidate mother = null, Candidate father = null)
     {
         float name = width * 0.52f, bar = width - name - 26f;
@@ -304,7 +285,6 @@ public sealed class BreedingMenu : MonoBehaviour
         RectTransform r = Rect(on, name, x, y, width, height);
         var image = r.gameObject.AddComponent<UnityEngine.UI.Image>();
         image.color = colour;
-        // Only big surfaces catch the mouse, so that clicks on a card reach the card's button.
         image.raycastTarget = name == "Shade" || name == "Panel" || name == "Plant list" || name == "Content";
         return r;
     }

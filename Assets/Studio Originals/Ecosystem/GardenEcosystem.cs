@@ -1,11 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Connects plants, pests, predators and pollinators. Builds the pathfinding grid, adds new pests over
-/// time and looks after the ant nest (food trail and alarm smell) and the bee hive (dances and honey).
-/// Press G in Play mode to see what each insect is thinking and where the smells are (green food, red alarm).
-/// </summary>
 [DefaultExecutionOrder(-50)]
 public sealed class GardenEcosystem : MonoBehaviour
 {
@@ -40,7 +35,6 @@ public sealed class GardenEcosystem : MonoBehaviour
     private void Awake()
     {
         Instance = this;
-        // Made here, not above, because this project skips the scene reload when you press Play.
         FoodTrail = new ScentMap(45f);
         Alarm = new ScentMap(8f);
         Deliveries = spawned = 0;
@@ -72,7 +66,6 @@ public sealed class GardenEcosystem : MonoBehaviour
 
     private void BuildHive()
     {
-        // An old-fashioned straw hive: four rings, each smaller than the one below.
         Vector3 ground = Grid.ClosestOpen(hivePosition);
         var hive = new GameObject("Bee hive");
         hive.transform.position = ground;
@@ -93,7 +86,6 @@ public sealed class GardenEcosystem : MonoBehaviour
 
     public void StoreHoney(float nectar) { Honey += nectar; }
 
-    /// <summary>A bee danced about a good plant. Only the best recent dance is kept.</summary>
     public void TellBees(PlantHealth plant, float quality)
     {
         if (danceAbout != null && Time.time - danceTime < 40f && danceQuality > quality) return;
@@ -102,11 +94,9 @@ public sealed class GardenEcosystem : MonoBehaviour
         danceTime = Time.time;
     }
 
-    /// <summary>A bee leaving the hive follows a fresh dance with a chance that grows with its quality.</summary>
     public PlantHealth HearDance() =>
         danceAbout != null && Time.time - danceTime < 40f && Random.value < Mathf.Clamp01(danceQuality) ? danceAbout : null;
 
-    /// <summary>A cocoon opened.</summary>
     public void AddButterfly(Vector3 where)
     {
         GardenBugMotion template = null;
@@ -117,7 +107,6 @@ public sealed class GardenEcosystem : MonoBehaviour
         Instantiate(template, where, template.transform.rotation).name = "Butterfly from cocoon " + (count + 1);
     }
 
-    /// <summary>An ant brought food home. Well-fed colonies raise the next worker sooner.</summary>
     public void Deliver(float food)
     {
         Deliveries++;
@@ -126,7 +115,6 @@ public sealed class GardenEcosystem : MonoBehaviour
 
     private void Update()
     {
-        // The player only scares pests while walking around, not in the overview camera.
         Player = player != null && player.isActiveAndEnabled ? player.transform : null;
         if (Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame) showThoughts = !showThoughts;
 
@@ -144,13 +132,11 @@ public sealed class GardenEcosystem : MonoBehaviour
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
             if (bug != null && bug.Species == GardenBugMotion.BugKind.Ant) { template = bug; count++; }
         if (template == null || template.IsCaught || count >= maximumPests) return;
-        // New workers come out of the nest.
         Vector3 p = Nest + Vector3.up * template.FootOffset;
         GardenBugMotion worker = Instantiate(template, p, template.transform.rotation);
         worker.name = "Ant Worker " + (100 + ++spawned);
     }
 
-    /// <summary>Called when a bee or butterfly reaches a flower.</summary>
     public static void Pollinate(Vector3 where)
     {
         PlantHealth best = null;
@@ -192,7 +178,6 @@ public sealed class GardenEcosystem : MonoBehaviour
         }
     }
 
-    // One dot per smelly grid cell, clearer where the smell is stronger.
     private void DrawScent(ScentMap map, Color colour, Camera cam, float scale)
     {
         map.ForEach(0.03f, (p, strength) =>

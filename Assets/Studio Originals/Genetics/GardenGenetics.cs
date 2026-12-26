@@ -3,11 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>
-/// Connects the genetics to the flowers you can see. GardenEcosystem adds it when the game starts.
-/// It can cross two chosen plants and put the child in the new plant bed, or replace the whole garden
-/// with its next generation. BreedingMenu shows all of this on screen (key P).
-/// </summary>
 public sealed class GardenGenetics : MonoBehaviour
 {
     public BreedingGoal goal = new BreedingGoal();
@@ -17,7 +12,6 @@ public sealed class GardenGenetics : MonoBehaviour
 
     public int Generation { get; private set; } = 1;
     public IReadOnlyList<float> History => history;
-    /// <summary>Something in the garden changed, so the menu should redraw.</summary>
     public event Action Changed;
 
     public const int NewSpots = 12;
@@ -48,9 +42,6 @@ public sealed class GardenGenetics : MonoBehaviour
         foreach (PlantHealth plant in PlantHealth.All) if (plant.Number == 0) plant.Number = ++lastNumber;
     }
 
-    // ------------------------------------------------------------------ the player's own breeding
-
-    /// <summary>Crosses two plants. Every seed is different, because crossover is different every time.</summary>
     public List<Candidate> MakeSeeds(PlantHealth mother, PlantHealth father, int count)
     {
         var seeds = new List<Candidate>();
@@ -64,7 +55,6 @@ public sealed class GardenGenetics : MonoBehaviour
         return seeds;
     }
 
-    /// <summary>Plants a seed in the new bed. It grows its own new flower model. When the bed is full the oldest plant is replaced.</summary>
     public PlantHealth PlantSeed(Candidate seedling)
     {
         if (newBed == null) return null;
@@ -80,7 +70,6 @@ public sealed class GardenGenetics : MonoBehaviour
         return plant;
     }
 
-    /// <summary>Copies an existing flower bed without its flowers and puts it on free ground.</summary>
     private void BuildNewBed()
     {
         GameObject original = GameObject.Find("Cultivated flower plot 02");
@@ -92,10 +81,8 @@ public sealed class GardenGenetics : MonoBehaviour
             string part = bed.transform.GetChild(i).name;
             if (!part.StartsWith("Rich") && !part.StartsWith("Timber") && !part.StartsWith("Cultivation")) DestroyImmediate(bed.transform.GetChild(i).gameObject);
         }
-        // Clear bushes that stand in the way.
         foreach (Transform t in FindObjectsByType<Transform>())
             if (t.name.StartsWith("Bush_") && Mathf.Abs(t.position.x - newBedPosition.x) < 4.4f && Mathf.Abs(t.position.z - newBedPosition.z) < 2.9f) t.gameObject.SetActive(false);
-        // Rest it on the highest ground under it.
         bed.SetActive(false);
         Physics.SyncTransforms();
         float top = float.NegativeInfinity;
@@ -107,9 +94,6 @@ public sealed class GardenGenetics : MonoBehaviour
         newBed = bed.transform;
     }
 
-    // ------------------------------------------------------------------ the whole garden
-
-    /// <summary>Replaces every plant with a child of two plants from the current garden.</summary>
     public void BreedNextGeneration()
     {
         List<Candidate> parents = Garden();
@@ -117,7 +101,6 @@ public sealed class GardenGenetics : MonoBehaviour
         if (history.Count == 0) history.Add(Score());
         List<Candidate> children = PlantGeneticAlgorithm.NextGeneration(parents, goal, choice, random);
         for (int i = 0; i < children.Count; i++) PlantHealth.All[i].Plant(children[i]);
-        // These are new plants, so what the insects learned about the old ones is no longer true.
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
             if (bug != null && bug.TryGetComponent(out InsectBrain brain)) brain.Memory.Clear();
         Generation++;
@@ -144,7 +127,6 @@ public sealed class GardenGenetics : MonoBehaviour
         Changed?.Invoke();
     }
 
-    /// <summary>Compares the three ways to choose parents over 20 generations, without graphics.</summary>
     public string Compare()
     {
         string text = "After 20 generations, average of 10 gardens:";

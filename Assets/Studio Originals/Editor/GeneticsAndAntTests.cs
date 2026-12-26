@@ -5,7 +5,6 @@ using NUnit.Framework;
 using UnityEngine;
 using Random = System.Random;
 
-/// <summary>Checks of the breeding maths and the ant logic. Run them in Window > General > Test Runner > EditMode.</summary>
 public sealed class GeneticsAndAntTests
 {
     private static byte[] Fill(byte value) => Enumerable.Repeat(value, Genome.GeneCount).ToArray();
@@ -32,7 +31,6 @@ public sealed class GeneticsAndAntTests
     [Test]
     public void CrossoverHappensOncePerChromosomeOnAverage()
     {
-        // One copy is all 1 and the other all 0, so every change along a chromosome is a visible swap.
         var plant = new Genome(Fill(1), Fill(0));
         var random = new Random(4);
         int swaps = 0;
@@ -45,7 +43,6 @@ public sealed class GeneticsAndAntTests
             for (int g = 1; g < Genome.GeneCount; g++)
                 if (g % Genome.GenesPerChromosome != 0 && gamete[g] != gamete[g - 1]) swaps++;
         }
-        // Haldane: neighbours 1/20 of a chromosome apart differ with chance (1 - e^(-2/20)) / 2, plus mutations.
         double r1 = (1 - Math.Exp(-2.0 / Genome.GenesPerChromosome)) / 2, m = 2 * Genome.MutationRate;
         double expected = Genome.Chromosomes * (Genome.GenesPerChromosome - 1) * (r1 + m * (1 - 2 * r1));
         Assert.AreEqual(expected, swaps / (double)runs, expected * 0.05);
@@ -69,7 +66,6 @@ public sealed class GeneticsAndAntTests
     [Test]
     public void GainMatchesTheBreedersEquation()
     {
-        // R = h2 x S: gain of the children = heritability x how much better the parents looked.
         var random = new Random(5);
         var goal = new BreedingGoal { growth = 1f, resistance = 0f, size = 0f };
         var plants = new List<Candidate>();
@@ -117,7 +113,7 @@ public sealed class GeneticsAndAntTests
         for (int i = 0; i < 180; i++) map.Fade(0.25f);
         Assert.AreEqual(0.4f, map.At(spot), 0.01f);
         Assert.AreEqual(0f, map.At(new Vector3(-10f, 0f, 10f)));
-        map.Add(new Vector3(500f, 0f, 0f), 1f);   // outside the garden: ignored, no error
+        map.Add(new Vector3(500f, 0f, 0f), 1f);
     }
 
     [Test]

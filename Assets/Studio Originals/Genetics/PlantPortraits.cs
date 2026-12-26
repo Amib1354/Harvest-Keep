@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Takes a small photo of a plant for the breeding menu. Only that plant is visible in the photo.</summary>
 public sealed class PlantPortraits : MonoBehaviour
 {
     private const int PhotoLayer = 31, Size = 192;
@@ -17,7 +16,6 @@ public sealed class PlantPortraits : MonoBehaviour
         return photo;
     }
 
-    /// <summary>Shows how a seed will look when it is grown. Builds its model for a moment, high above the garden.</summary>
     public Texture Get(Candidate seed)
     {
         if (seedPhotos.TryGetValue(seed, out RenderTexture photo)) return photo;
@@ -61,7 +59,6 @@ public sealed class PlantPortraits : MonoBehaviour
         for (int i = 0; i < parts.Length; i++) parts[i].gameObject.layer = layers[i];
     }
 
-    /// <summary>Throws away photos of plants and seeds that are gone.</summary>
     public void Clean(ICollection<Candidate> seeds)
     {
         foreach (Candidate seed in new List<Candidate>(seedPhotos.Keys))

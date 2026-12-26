@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// The living state of one flower. Pests lower its health, daylight and pollination bring it back.
-/// Its traits come from its genes (see Genome). GardenGenetics replaces the genes when a new generation is bred.
-/// </summary>
 public sealed class PlantHealth : MonoBehaviour
 {
     public static readonly List<PlantHealth> All = new List<PlantHealth>();
@@ -19,16 +15,11 @@ public sealed class PlantHealth : MonoBehaviour
     [Header("State")]
     [Range(0f, 1f)] public float health = 1f;
 
-    /// <summary>The genes of this plant and what they look like.</summary>
     public Candidate Genes { get; private set; }
-    /// <summary>Counts up in the garden, so every plant has its own name such as "Poppy 9".</summary>
     public int Number { get; set; }
     public string Label => $"{name} {Number}";
-    /// <summary>Food for bees and butterflies, 0 to 1. Refills in daylight.</summary>
     public float Nectar { get; private set; } = 1f;
-    /// <summary>The smell a bitten plant gives off, 0 to 1. Ladybugs follow it.</summary>
     public float Distress { get; private set; }
-    /// <summary>The top of the flower, where flying insects land.</summary>
     public Vector3 Flower => Base + flowerOffset * CurrentSize;
     public int Feeders { get; set; }
     public int TimesPollinated { get; private set; }
@@ -36,7 +27,6 @@ public sealed class PlantHealth : MonoBehaviour
     public Vector3 Base => transform.position;
 
     private static readonly int WiltId = Shader.PropertyToID("_Wilt"), TintId = Shader.PropertyToID("_Tint");
-    /// <summary>The material of the hand-made flowers. New models use it too.</summary>
     public static Material FlowerMaterial { get; private set; }
     private Renderer[] renderers;
     private Mesh ownModel;
@@ -71,7 +61,6 @@ public sealed class PlantHealth : MonoBehaviour
         Show(new Candidate(Genome.Founder(random), random) { shape = FlowerShape.Founder(name, random) });
     }
 
-    /// <summary>Puts a new seedling here. It starts small and grows; fast growers are ready sooner.</summary>
     public void Plant(Candidate seedling)
     {
         Show(seedling);
@@ -80,7 +69,6 @@ public sealed class PlantHealth : MonoBehaviour
         grown = 0f;
     }
 
-    /// <summary>The box around the plant as you see it now. Animated flowers bend, so their pose is measured, not guessed.</summary>
     public Bounds VisibleBounds()
     {
         var box = new Bounds();
@@ -102,7 +90,6 @@ public sealed class PlantHealth : MonoBehaviour
         return box;
     }
 
-    /// <summary>Takes away the old flower and builds a new 3D model from the plant's own shape genes.</summary>
     private void BuildOwnModel(FlowerShape shape)
     {
         foreach (Renderer old in renderers) if (old != null) old.enabled = false;
@@ -114,7 +101,6 @@ public sealed class PlantHealth : MonoBehaviour
         {
             flower = new GameObject("New flower", typeof(MeshFilter), typeof(MeshRenderer)).transform;
             flower.SetParent(transform, false);
-            // The imported models lie on their side inside Unity; the new ones stand up.
             transform.rotation = Quaternion.identity;
             modelScale = Vector3.one;
         }
@@ -127,7 +113,6 @@ public sealed class PlantHealth : MonoBehaviour
         flowerOffset = new Vector3(ownModel.bounds.center.x, ownModel.bounds.max.y, ownModel.bounds.center.z);
     }
 
-    /// <summary>Turns genes into something you can see and something the ants can taste.</summary>
     private void Show(Candidate genes)
     {
         Genes = genes;
@@ -137,12 +122,11 @@ public sealed class PlantHealth : MonoBehaviour
             resistance = genes.visible[(int)Trait.Resistance];
             scent = genes.visible[(int)Trait.Scent];
         }
-        // Colour genes move the flower from a cool to a warm tint.
         tint = Color.Lerp(new Color(0.72f, 0.88f, 1.2f), new Color(1.25f, 0.9f, 0.68f), genes.visible[(int)Trait.Colour]);
         if (genes.generation > 1 && genes.shape != null)
         {
             BuildOwnModel(genes.shape);
-            tint = Color.Lerp(Color.white, tint, 0.3f);   // a new model already has its own colours
+            tint = Color.Lerp(Color.white, tint, 0.3f);
         }
         ApplyScale();
     }
@@ -150,10 +134,6 @@ public sealed class PlantHealth : MonoBehaviour
     private float CurrentSize => Mathf.Lerp(0.65f, 1.3f, Genes.visible[(int)Trait.Size]) * Mathf.Lerp(0.35f, 1f, Mathf.SmoothStep(0f, 1f, grown));
     private void ApplyScale() { transform.localScale = modelScale * CurrentSize; }
 
-    /// <summary>
-    /// A pest takes a bite. Returns how much food it really got. Resistant plants give less, and a
-    /// plant that is mostly eaten gives less too, because the best leaves are gone first.
-    /// </summary>
     public float Bite(float amount)
     {
         float eaten = Mathf.Min(health, amount * (1f - 0.75f * resistance) * Mathf.Lerp(0.1f, 1f, health));
@@ -163,7 +143,6 @@ public sealed class PlantHealth : MonoBehaviour
         return eaten;
     }
 
-    /// <summary>An insect drinks. Returns how much nectar it really got.</summary>
     public float TakeNectar(float amount)
     {
         float got = Mathf.Min(Nectar, amount);
@@ -171,7 +150,6 @@ public sealed class PlantHealth : MonoBehaviour
         return got;
     }
 
-    /// <summary>Pollen from another flower of the same kind (crossed) helps much more.</summary>
     public void Pollinate(bool crossed)
     {
         TimesPollinated++;
@@ -180,7 +158,6 @@ public sealed class PlantHealth : MonoBehaviour
 
     private void Update()
     {
-        // Plants recover in daylight once they have been left alone for a few seconds.
         if (Time.time - lastBite > 3f && health < 1f)
             health = Mathf.Min(1f, health + (0.004f + 0.012f * growth) * DayNightCycle.Daylight * Time.deltaTime);
 

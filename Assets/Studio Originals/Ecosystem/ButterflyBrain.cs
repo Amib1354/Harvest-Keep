@@ -1,14 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Butterfly: drinks nectar only for itself and has no home.
-///   Basking    -> warm up in the morning sun before it can fly
-///   Fluttering -> fly to the next flower
-///   Drinking   -> sip nectar and learn which kind of flower is good
-///   Fleeing    -> fly up and away from the player or a spider
-///   Sleeping   -> sit still on a flower at night
-/// It is born liking one kind of flower. Experience can change that taste.
-/// </summary>
 public sealed class ButterflyBrain : InsectBrain
 {
     public enum State { Basking, Fluttering, Drinking, Fleeing, Sleeping }
@@ -40,7 +31,6 @@ public sealed class ButterflyBrain : InsectBrain
             escape.x = Mathf.Clamp(escape.x, -14f, 14f);
             escape.z = Mathf.Clamp(escape.z, -14f, 14f);
             escape.y = 2.8f;
-            // This kind of flower was a bad experience.
             if (Target != null) Memory.Learn(Target.name, 0.2f, Time.time);
             Target = null;
             Current = State.Fleeing;
@@ -53,7 +43,6 @@ public sealed class ButterflyBrain : InsectBrain
             case State.Fleeing: if (FlyTo(escape, flySpeed * 1.8f) || timer <= 0f) Current = State.Fluttering; break;
             case State.Sleeping:
                 if (Target != null) SitOn(Target.Flower);
-                // Cold in the morning: it needs some sun first.
                 if (DayNightCycle.Daylight > 0.25f) { Current = State.Basking; timer = 8f; }
                 break;
             case State.Basking: if (timer <= 0f) Current = State.Fluttering; break;
@@ -80,7 +69,6 @@ public sealed class ButterflyBrain : InsectBrain
         if (timer > 0f) return;
         Memory.Learn(Target.name, Mathf.Clamp01(drunk * 3f), Time.time);
         Target.Pollinate(false);
-        // At night it stays where it is.
         if (DayNightCycle.IsNight) { Current = State.Sleeping; return; }
         Target = Choose();
         Current = State.Fluttering;

@@ -1,16 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Bee: collects nectar for the hive.
-///   Choosing  -> pick a flower from memory, scent, distance and its favourite kind
-///   Flying    -> go there
-///   Drinking  -> take nectar, learn how good this plant was, leave pollen behind
-///   Returning -> carry the nectar to the hive
-///   Dancing   -> tell the other bees about a good plant (the waggle dance)
-///   Sleeping  -> stay in the hive at night
-/// Bees stay with one kind of flower while it pays off (flower constancy). That is what makes them good
-/// pollinators: pollen only works on the same kind of flower.
-/// </summary>
 public sealed class BeeBrain : InsectBrain
 {
     public enum State { Choosing, Flying, Drinking, Returning, Dancing, Sleeping }
@@ -75,7 +64,6 @@ public sealed class BeeBrain : InsectBrain
         Load += sip;
         if (timer > 0f && (sip > 0f || timer > 2.2f)) return;
 
-        // The bee only finds out how much nectar there is by trying, and remembers it.
         Memory.Learn(Target, Mathf.Clamp01(drunk * 1.5f), Time.time);
         favourite = drunk > 0.25f ? Target.name : null;
         if (drunk > bestReward) { bestReward = drunk; bestPlant = Target; }
@@ -96,7 +84,6 @@ public sealed class BeeBrain : InsectBrain
         timer = bestReward > 0.3f ? 3f : 0f;
     }
 
-    /// <summary>Walks a small figure of eight. Better food gives news that more bees will follow.</summary>
     private void Dance(GardenEcosystem garden)
     {
         if (timer > 0f)
@@ -108,7 +95,6 @@ public sealed class BeeBrain : InsectBrain
         if (bestReward > 0.3f && bestPlant != null) garden.TellBees(bestPlant, bestReward);
         bestReward = 0f;
         bestPlant = null;
-        // Follow somebody's dance, or go back to choosing alone.
         PlantHealth tip = garden.HearDance();
         if (tip != null) { Target = tip; told = true; Current = State.Flying; }
         else { Target = null; Current = State.Choosing; }

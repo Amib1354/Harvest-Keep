@@ -1,14 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Spider: waits in a good place and then attacks.
-///   Choosing -> compare places nearby; busy ant trails and places where it caught something are best
-///   Walking  -> go there
-///   Waiting  -> keep perfectly still, because ants only notice a still spider from very close
-///   Chasing  -> run at an ant or caterpillar that comes near, and give up after a few seconds
-///   Eating   -> finish the meal
-/// If nothing comes for a while it learns that the place is bad and moves on.
-/// </summary>
 public sealed class SpiderBrain : InsectBrain
 {
     public enum State { Choosing, Walking, Waiting, Chasing, Eating }
@@ -46,7 +37,6 @@ public sealed class SpiderBrain : InsectBrain
         }
     }
 
-    /// <summary>Looks at 16 random places in its territory. score = ant trail + memory - distance.</summary>
     private void Choose(GardenEcosystem garden)
     {
         float bestScore = float.NegativeInfinity;
@@ -78,7 +68,6 @@ public sealed class SpiderBrain : InsectBrain
     {
         if (prey == null || prey.IsCaught || timer <= 0f || Flat(prey.Position - body.Position) > 3f)
         {
-            // Missed. Rest a little, so the ants get some peace too.
             prey = null;
             rest = 8f;
             Current = State.Waiting;
@@ -97,6 +86,5 @@ public sealed class SpiderBrain : InsectBrain
         timer = 6f;
     }
 
-    /// <summary>Remembers places as squares of 2 x 2 metres.</summary>
     private static Vector2Int Cell(Vector3 p) => new Vector2Int(Mathf.FloorToInt(p.x / 2f), Mathf.FloorToInt(p.z / 2f));
 }

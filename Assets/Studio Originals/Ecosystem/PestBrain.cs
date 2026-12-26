@@ -2,18 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Ant: a finite state machine with context-aware target choice.
-///   Searching  -> explore, or follow a food trail left by other ants, until a plant is noticed
-///   Detecting  -> stop and collect every plant in range
-///   Evaluating -> score each plant and pick the best one
-///   Moving     -> follow an A* path to it, re-checking the choice on the way
-///   Feeding    -> eat until full, or until the plant is no longer worth it
-///   Returning  -> carry the food to the nest and leave a scent trail for the others
-///   Fleeing    -> run when a spider or the player gets close (can interrupt any state)
-/// Each ant also has a memory (InsectMemory) of which plants were good or dangerous.
-/// GardenBugMotion moves the body; this class only decides where to go.
-/// </summary>
 public sealed class PestBrain : InsectBrain
 {
     public enum State { Searching, Detecting, Evaluating, Moving, Feeding, Returning, Fleeing }
@@ -40,7 +28,6 @@ public sealed class PestBrain : InsectBrain
     public float TargetScore { get; private set; }
     public IReadOnlyList<Vector3> Path => path;
     public override string Thought => Current + (Target != null ? $"\n{Target.Label} ({TargetScore:0.0})" : "") + $"\nhunger {hunger:0.0}";
-    /// <summary>Food being carried home.</summary>
     public float Load { get; private set; }
 
     private readonly List<PlantHealth> noticed = new List<PlantHealth>();
@@ -57,7 +44,6 @@ public sealed class PestBrain : InsectBrain
 
     protected override void OnDisable() { LeaveTarget(); base.OnDisable(); }
 
-    /// <summary>Eaten by a spider: warn the others and drop everything. The body reappears at home later.</summary>
     protected override void Caught(GardenEcosystem garden, float dt)
     {
         if (!wasCaught) { RememberDanger(garden); Load = 0f; }
@@ -97,15 +83,12 @@ public sealed class PestBrain : InsectBrain
         if (next == State.Detecting || next == State.Feeding || next == State.Evaluating) body.driveSpeed = 0f;
     }
 
-    // ------------------------------------------------------------------ states
-
     private void Search(GardenEcosystem garden)
     {
         if (!Follow(walkSpeed * 0.8f) && timer <= 0f)
         {
             Vector3 goal = NextStep(garden, out float smell);
             Plan(garden, goal);
-            // Stop to look around now and then, but keep going on a trail.
             timer = smell > 0.05f ? 0f : UnityEngine.Random.Range(0f, 0.6f);
         }
         scan -= Time.deltaTime;
@@ -115,18 +98,13 @@ public sealed class PestBrain : InsectBrain
             if (plant.health > 0.15f && Flat(plant.Base - body.Position) < senseRadius) { Enter(State.Detecting); return; }
     }
 
-    /// <summary>
-    /// Looks at nine directions ahead and picks one by chance. A direction that smells of food gets a
-    /// bigger chance: chance = (k + smell)^2 / sum of all (Deneubourg et al., 1990). With no smell all
-    /// directions are equal, so the ant simply explores.
-    /// </summary>
     private Vector3 NextStep(GardenEcosystem garden, out float smell)
     {
         const int directions = 9;
         const float stepLength = 1.4f, k = 0.15f;
         Vector3 from = body.Position;
         float home = Flat(from - garden.Nest), total = 0f, chosen = 0f;
-        Vector3 result = from - heading * stepLength;   // a dead end: turn around
+        Vector3 result = from - heading * stepLength;
         smell = 0f;
         for (int i = 0; i < directions; i++)
         {
@@ -134,11 +112,9 @@ public sealed class PestBrain : InsectBrain
             if (!garden.Grid.IsOpen(p)) continue;
             float here = garden.FoodTrail.At(p), away = Flat(p - garden.Nest);
             float chance = (k + here) * (k + here) * (1.05f - garden.Alarm.At(p));
-            // A trail has two ends. The food is at the end away from the nest.
             if (here > 0.05f && away < home) chance *= 0.15f;
             if (away > 14f && away > home) chance *= 0.1f;
             total += chance;
-            // Roulette wheel: each direction replaces the choice with probability chance / total.
             if (UnityEngine.Random.value * total < chance) { result = p; chosen = here; }
         }
         smell = chosen;
@@ -167,7 +143,6 @@ public sealed class PestBrain : InsectBrain
             float score = Score(plant);
             if (score > bestScore) { bestScore = score; best = plant; }
         }
-        // A very hungry pest accepts a worse plant.
         if (best == null || bestScore < 0.6f - hunger || !Plan(garden, Beside(best)))
         {
             Enter(State.Searching);
@@ -187,11 +162,6 @@ public sealed class PestBrain : InsectBrain
         Enter(State.Moving);
     }
 
-    /// <summary>
-    /// score = scent + weakness + nearness + memory + trail - resistance - crowding - danger,
-    /// each one multiplied by its weight. All go from 0 to 1, except memory, which goes from
-    /// -1 (was awful or dangerous) to 1 (was great).
-    /// </summary>
     public float Score(PlantHealth plant)
     {
         float distance = Flat(plant.Base - body.Position);
@@ -222,7 +192,6 @@ public sealed class PestBrain : InsectBrain
         recheck -= Time.deltaTime;
         if (recheck <= 0f)
         {
-            // Conditions change (a spider moved in, another pest got there first), so think again.
             recheck = 2.5f;
             CollectDangers();
             if (Score(Target) < TargetScore - 0.6f) { LeaveTarget(); Enter(State.Detecting); return; }
@@ -236,7 +205,6 @@ public sealed class PestBrain : InsectBrain
     {
         if (Target == null) { Enter(State.Searching); return; }
         body.driveLook = Target.Base;
-        // Pests eat slower at night.
         float bite = bitePerSecond * Mathf.Lerp(0.5f, 1f, DayNightCycle.Daylight) * dt;
         if (bite <= 0f) return;
         float food = Target.Bite(bite);
@@ -244,7 +212,6 @@ public sealed class PestBrain : InsectBrain
         Load += food;
         eaten += food / bite * dt;
         eatingTime += dt;
-        // 1 = the best possible plant. Resistance and damage make it lower.
         float rate = food / bite;
         Memory.TrackIntake(rate, dt);
 
@@ -257,27 +224,21 @@ public sealed class PestBrain : InsectBrain
         else Enter(State.Searching);
     }
 
-    /// <summary>
-    /// Walks home and marks the way. Better food gives a stronger trail, so more ants follow it, and
-    /// they make it stronger again. When the food is gone nobody marks it and it fades.
-    /// </summary>
     private void Return(GardenEcosystem garden, float dt)
     {
         garden.FoodTrail.Add(body.Position, trailStrength * 1.2f * dt);
         if (Follow(walkSpeed)) return;
         if (Flat(body.Position - garden.Nest) > 0.6f)
         {
-            // Pushed off the path: plan again, or give up if there is no way home.
             if (timer <= 0f) { timer = 1f; if (!Plan(garden, garden.Nest)) { Load = 0f; Enter(State.Searching); } }
             return;
         }
         garden.Deliver(Load);
         Load = 0f;
-        hunger = Mathf.Max(hunger, 0.6f);   // ready for another trip
+        hunger = Mathf.Max(hunger, 0.6f);
         LeaveNest(garden);
     }
 
-    /// <summary>Goes straight back to the best plant it remembers, or starts exploring.</summary>
     private void LeaveNest(GardenEcosystem garden)
     {
         PlantHealth best = null;
@@ -295,7 +256,6 @@ public sealed class PestBrain : InsectBrain
         Enter(State.Searching);
     }
 
-    /// <summary>Warns the others with an alarm smell and remembers that this plant was a bad idea.</summary>
     private void RememberDanger(GardenEcosystem garden)
     {
         garden.Alarm.Add(body.Position, 1f);
@@ -306,7 +266,6 @@ public sealed class PestBrain : InsectBrain
     {
         LeaveTarget();
         CollectDangers();
-        // Try a fan of escape directions and keep the one that ends furthest from the threat.
         Vector3 away = body.Position - threat;
         away.y = 0f;
         if (away.sqrMagnitude < 0.01f) away = Vector3.right;
@@ -335,8 +294,6 @@ public sealed class PestBrain : InsectBrain
         else if (!running || timer <= 0f) StartFleeing(garden, threat);
     }
 
-    // ------------------------------------------------------------------ helpers
-
     private bool Threat(out Vector3 where, float caution)
     {
         where = default;
@@ -344,7 +301,6 @@ public sealed class PestBrain : InsectBrain
         foreach (GardenBugMotion bug in GardenBugMotion.AllBugs)
         {
             if (bug == null || bug.Species != GardenBugMotion.BugKind.Spider) continue;
-            // A spider that keeps still is hard to see.
             float d = Flat(bug.Position - body.Position) / (spiderFear * caution * (bug.IsMoving ? 1f : 0.35f));
             if (d < closest) { closest = d; where = bug.Position; }
         }

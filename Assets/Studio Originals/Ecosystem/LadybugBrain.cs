@@ -1,15 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Ladybug: the plants' bodyguard. It hunts caterpillars.
-///   Patrolling -> walk from plant to plant
-///   Tracking   -> a bitten plant gives off a distress smell; walk to the strongest one
-///   Looking    -> search around the plant for a caterpillar
-///   Hunting    -> chase it
-///   Eating     -> finish the meal
-///   Sleeping   -> rest at night
-/// It remembers plants where the smell led to nothing (for example, only ants) and trusts them less.
-/// </summary>
 public sealed class LadybugBrain : InsectBrain
 {
     public enum State { Patrolling, Tracking, Looking, Hunting, Eating, Sleeping }
@@ -60,7 +50,6 @@ public sealed class LadybugBrain : InsectBrain
         if (next != null && Flat(next.Base - body.Position) < 5f) Plan(garden, Beside(next));
     }
 
-    /// <summary>smell = how much the plant was bitten x how close it is x how often this plant told the truth.</summary>
     private PlantHealth StrongestSmell()
     {
         PlantHealth best = null;
@@ -83,7 +72,6 @@ public sealed class LadybugBrain : InsectBrain
         Current = State.Patrolling;
     }
 
-    /// <summary>A caterpillar that keeps still is only seen from very close.</summary>
     private bool See()
     {
         prey = Closest(GardenBugMotion.BugKind.Caterpillar, 1.4f);
@@ -97,7 +85,7 @@ public sealed class LadybugBrain : InsectBrain
         body.driveGoal = prey.Position;
         body.driveSpeed = walkSpeed * 1.3f;
         if (Flat(prey.Position - body.Position) > 0.22f) return;
-        prey.Catch(25f);   // a new caterpillar hatches later
+        prey.Catch(25f);
         prey = null;
         Meals++;
         hunger = 0f;

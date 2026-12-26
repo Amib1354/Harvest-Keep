@@ -1,11 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// The pests' map of the garden and my own A* search over it (no NavMesh).
-/// Each cell is open or blocked and has a base cost. Danger near spiders and the player is added
-/// while searching, so pests choose a longer but safer way round.
-/// </summary>
 public sealed class PestGrid
 {
     public const float CellSize = 0.4f;
@@ -31,7 +26,6 @@ public sealed class PestGrid
         Scan();
     }
 
-    /// <summary>Looks straight down at every cell to see what is there.</summary>
     public void Scan()
     {
         Physics.SyncTransforms();
@@ -41,7 +35,6 @@ public sealed class PestGrid
                 int i = z * size + x;
                 Vector3 p = Centre(i);
                 bool hitSomething = GardenMap.Surface(p.x, p.z, out RaycastHit hit);
-                // Water, tree trunks and big rocks are blocked. Bed edges are low, so pests climb them slowly.
                 blocked[i] = !hitSomething || GardenMap.Shore(p.x, p.z) < 1.06f || hit.point.y > 0.5f;
                 height[i] = hitSomething ? hit.point.y : 0f;
                 cost[i] = hitSomething && hit.normal.y < 0.8f ? 2.5f : 1f;
@@ -50,10 +43,8 @@ public sealed class PestGrid
 
     public bool IsOpen(Vector3 p) { int i = Index(p); return i >= 0 && !blocked[i]; }
 
-    /// <summary>Height of the ground at the nearest cell.</summary>
     public float HeightAt(Vector3 p) { int i = Index(p); return i < 0 ? 0f : height[i]; }
 
-    /// <summary>The middle of the closest cell an ant can stand on.</summary>
     public Vector3 ClosestOpen(Vector3 p)
     {
         int i = NearestOpen(p);
@@ -63,11 +54,6 @@ public sealed class PestGrid
         return c;
     }
 
-    /// <summary>
-    /// A*: always expand the cell with the lowest f = g + h, where g is the cost walked so far and
-    /// h is a straight-line guess of what is left. The guess is never too high, so without danger
-    /// costs changing the answer the first time the goal is reached it is the cheapest path.
-    /// </summary>
     public bool FindPath(Vector3 from, Vector3 to, List<Danger> dangers, List<Vector3> path)
     {
         path.Clear();
@@ -92,7 +78,6 @@ public sealed class PestGrid
                 if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
                 int next = nz * size + nx;
                 if (blocked[next]) continue;
-                // Do not squeeze diagonally between two blocked corners.
                 if (k >= 4 && (blocked[cz * size + nx] || blocked[nz * size + cx])) continue;
                 Touch(next);
                 if (closed[next]) continue;
@@ -137,7 +122,6 @@ public sealed class PestGrid
         for (int i = goal; i >= 0; i = parent[i]) path.Add(Centre(i));
         path.Reverse();
         if (path.Count > 0) path[path.Count - 1] = exact;
-        // Drop points that lie on a straight line so pests do not stutter from cell to cell.
         for (int i = path.Count - 2; i > 0; i--)
         {
             Vector3 a = path[i] - path[i - 1], b = path[i + 1] - path[i];
@@ -178,7 +162,6 @@ public sealed class PestGrid
         return -1;
     }
 
-    /// <summary>A small binary heap: the cheapest cell is always on top.</summary>
     private sealed class MinHeap
     {
         private readonly List<int> items = new List<int>();

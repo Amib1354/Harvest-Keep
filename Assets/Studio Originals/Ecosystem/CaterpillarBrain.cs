@@ -1,13 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Caterpillar: eats leaves until it can turn into a butterfly.
-///   Eating    -> chew on one plant and grow
-///   Hiding    -> keep still while a ladybug or the player is near
-///   Crawling  -> walk to a better plant when this one is no longer worth it
-///   Chrysalis -> sleep in a cocoon; a butterfly comes out
-/// If a ladybug eats it, a new small caterpillar hatches on the first plant.
-/// </summary>
 public sealed class CaterpillarBrain : InsectBrain
 {
     public enum State { Eating, Hiding, Crawling, Chrysalis }
@@ -16,7 +8,6 @@ public sealed class CaterpillarBrain : InsectBrain
 
     public State Current { get; private set; } = State.Eating;
     public PlantHealth Target { get; private set; }
-    /// <summary>0 = just hatched, 1 = ready to make a cocoon.</summary>
     public float Grown => Mathf.Clamp01(eaten / foodToGrowUp);
     public bool Hidden => Current == State.Hiding;
 
@@ -31,7 +22,7 @@ public sealed class CaterpillarBrain : InsectBrain
     protected override void Think(GardenEcosystem garden, float dt)
     {
         transform.localScale = fullSize * Mathf.Lerp(0.7f, 1.25f, Grown);
-        if (Current == State.Chrysalis) { Current = State.Eating; Target = null; }   // hatched again
+        if (Current == State.Chrysalis) { Current = State.Eating; Target = null; }
         if (Current != State.Hiding && Danger()) { Stop(); Current = State.Hiding; timer = 3f; }
         switch (Current)
         {
@@ -52,7 +43,6 @@ public sealed class CaterpillarBrain : InsectBrain
         body.driveSpeed = 0f;
         if (Target == null) Target = BestPlant(1.5f, null);
         if (Target == null) { MoveOn(garden); return; }
-        // A new plant after breeding, or it was pushed away: walk back first.
         if (Flat(Target.Base - body.Position) > 1f) { MoveOn(garden); return; }
         float bite = bitePerSecond * dt;
         if (bite <= 0f) return;
@@ -73,7 +63,6 @@ public sealed class CaterpillarBrain : InsectBrain
         Current = State.Crawling;
     }
 
-    /// <summary>Healthy, soft (not resistant) and close plants are best.</summary>
     private PlantHealth BestPlant(float range, PlantHealth not)
     {
         PlantHealth best = null;
@@ -104,7 +93,7 @@ public sealed class CaterpillarBrain : InsectBrain
         cocoon.transform.localScale = new Vector3(0.09f, 0.11f, 0.09f);
         cocoon.GetComponent<Renderer>().material.color = new Color(0.62f, 0.72f, 0.32f);
         timer = 20f;
-        body.Catch(45f);   // hides the caterpillar while it is in the cocoon
+        body.Catch(45f);
     }
 
     protected override void Caught(GardenEcosystem garden, float dt)
@@ -117,7 +106,6 @@ public sealed class CaterpillarBrain : InsectBrain
             cocoon = null;
         }
         else Current = State.Eating;
-        // The next caterpillar starts small on the first plant.
         eaten = eatingTime = 0f;
         Target = null;
         path.Clear();

@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
-/// <summary>Shows the garden from above and lets the player switch to walking.</summary>
 public sealed class GardenOverviewView : MonoBehaviour
 {
     public Camera overviewCamera;

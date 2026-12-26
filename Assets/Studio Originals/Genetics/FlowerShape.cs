@@ -1,29 +1,19 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>The genes that decide how a flower looks. All go from 0 to 1.</summary>
 public enum Look
 {
     Petals, PetalLength, PetalWidth, RoundTip, Cup, Curl, Layers, Ruffle, Pattern, Colour, Pale, Glow,
     CentreSize, CentreColour, Heads, Spike, Nod, Height, Bend, Leaves, LeafLength, LeafWidth, Fern, LeafColour
 }
 
-/// <summary>
-/// The shape genes of one plant. Like all genes it has two copies, one from the mother and one from the
-/// father. A child gets one copy of every gene from each parent. Chance decides how much of each copy
-/// shows, and some genes mutate. FlowerModel turns the result into a new 3D model.
-/// </summary>
 public sealed class FlowerShape
 {
     public static readonly int GeneCount = Enum.GetValues(typeof(Look)).Length;
-    /// <summary>Chance that a shape gene changes, and how far it can jump. High, so that children look new.</summary>
     public const double MutationRate = 0.25, MutationSize = 0.6;
-    /// <summary>A child must differ from both parents by at least this much (average over all genes).</summary>
     public const float SmallestDifference = 0.12f;
 
-    /// <summary>The two halves of the name. A child takes the first half of its mother and the last half of its father.</summary>
     public readonly string firstName, lastName;
-    /// <summary>Small random details of the model (leaf angles and so on) always come out the same for one plant.</summary>
     public readonly int detail;
 
     private readonly float[] fromMother, fromFather, shown;
@@ -43,13 +33,10 @@ public sealed class FlowerShape
         }
     }
 
-    /// <summary>What you can see of one gene.</summary>
     public float this[Look gene] => shown[(int)gene];
-    /// <summary>The petals show both colour genes: one at the bottom and one at the tip.</summary>
     public float BaseColour => fromMother[(int)Look.Colour];
     public float TipColour => fromFather[(int)Look.Colour];
 
-    /// <summary>Name of this kind of flower, such as "Moonflare" for Moonbell x Lanternflare.</summary>
     public string Kind
     {
         get
@@ -63,7 +50,6 @@ public sealed class FlowerShape
     {
         float[] a = mother.PickCopies(random), b = father.PickCopies(random);
         FlowerShape child;
-        // Mutate until the child is clearly different from both parents.
         do
         {
             Mutate(a, random);
@@ -87,7 +73,6 @@ public sealed class FlowerShape
             if (random.NextDouble() < MutationRate) genes[g] = Clamp(genes[g] + (float)((random.NextDouble() * 2.0 - 1.0) * MutationSize));
     }
 
-    /// <summary>0 = the same look. The average difference over all genes.</summary>
     public float Difference(FlowerShape other)
     {
         float sum = 0f;
@@ -97,12 +82,6 @@ public sealed class FlowerShape
 
     private static float Clamp(float v) => Math.Max(0f, Math.Min(1f, v));
 
-    // ------------------------------------------------------------------ the twelve hand-made flowers
-
-    /// <summary>
-    /// Shape genes for a first-generation flower. The numbers describe the hand-made models.
-    /// Every plant differs a little, also between its two copies.
-    /// </summary>
     public static FlowerShape Founder(string species, Random random)
     {
         string first = species, last = species.ToLowerInvariant();
@@ -121,10 +100,8 @@ public sealed class FlowerShape
         return new FlowerShape(first, last, a, b, random);
     }
 
-    // The order is the same as in the Look list above. "split" is where the name is cut in two.
     private static readonly Dictionary<string, (int split, float[] genes)> Species = new Dictionary<string, (int, float[])>
     {
-        //                          Petal Len  Wide Round Cup  Curl Layer Ruff Patt Col  Pale Glow Cent CCol Head Spike Nod High Bend Leaf LLen LWid Fern LCol
         ["Embercup"]     = (5, new[] { .70f, .55f, .40f, .60f, .15f, .40f, .70f, .20f, .30f, .02f, .10f, .20f, .45f, .55f, .00f, .10f, .05f, .70f, .20f, .30f, .45f, .40f, .00f, .40f }),
         ["Moonbell"]     = (4, new[] { .20f, .45f, .65f, .30f, .90f, .75f, .00f, .15f, .30f, .70f, .30f, .60f, .20f, .60f, .60f, .30f, .95f, .75f, .55f, .30f, .45f, .35f, .00f, .45f }),
         ["Cometsprig"]   = (5, new[] { .20f, .40f, .45f, .20f, .10f, .45f, .00f, .05f, .40f, .58f, .30f, .50f, .25f, .60f, .90f, .45f, .15f, .65f, .30f, .40f, .35f, .25f, .10f, .35f }),

@@ -34,7 +34,6 @@ public class GardenBugMotion : MonoBehaviour
     private bool[] visible;
     private GardenBugMotion prey;
     private BugKind species;
-    // An InsectBrain steers the body through these.
     [System.NonSerialized] public bool driven;
     [System.NonSerialized] public Vector3 driveGoal;
     [System.NonSerialized] public float driveSpeed;
@@ -109,10 +108,6 @@ public class GardenBugMotion : MonoBehaviour
         modelBasis = Quaternion.Inverse(yaw) * initialRotation;
         if (species == BugKind.Butterfly)
         {
-            // The butterfly FBX root is the mesh node itself, and its own -90 degree X turn is what
-            // stands the model up (Blender Z-up to Unity Y-up). Scene overrides that reset the root
-            // to identity leave the wings upright like a sail and the body pointing up or down.
-            // Always rebuild the upright pose here so every butterfly flies level, head forward.
             modelBasis = Quaternion.Euler(-90f, 0f, 0f);
             initialRotation = facing = yaw * modelBasis;
             transform.rotation = facing;
@@ -170,8 +165,6 @@ public class GardenBugMotion : MonoBehaviour
         DriveWalkCycle(dt);
     }
 
-    // Tells the bug shader how hard the legs/wings should work, and rocks the spider body
-    // a little with each step so it no longer glides along like a toy.
     private void DriveWalkCycle(float dt)
     {
         walkBlend = Mathf.MoveTowards(walkBlend, IsMoving ? 1f : 0f, dt * 3f);
@@ -192,7 +185,6 @@ public class GardenBugMotion : MonoBehaviour
         facing = Quaternion.Slerp(facing, target, Mathf.Clamp01(Mathf.Max(3f, turnSpeed) * dt));
     }
 
-    // Walks towards the point chosen by PestBrain.
     private void Drive(float dt)
     {
         Vector3 delta = driveGoal - pos;
@@ -211,7 +203,6 @@ public class GardenBugMotion : MonoBehaviour
         SetAnimator(IsMoving ? 1f : 0.3f);
     }
 
-    // Flies towards the point chosen by the brain. Speed 0 means: land there and sit still.
     private void DriveFlight(float dt)
     {
         IsMoving = driveSpeed > 0.01f;
@@ -220,7 +211,6 @@ public class GardenBugMotion : MonoBehaviour
         {
             float t = Time.time + phase;
             goalNow.y += Mathf.Sin(t * 5f) * 0.05f;
-            // Butterflies do not fly straight.
             if (species == BugKind.Butterfly && (driveGoal - pos).sqrMagnitude > 0.5f)
                 goalNow += new Vector3(Mathf.Sin(t * 2.7f), Mathf.Sin(t * 4.1f) * 0.8f + 0.5f, Mathf.Cos(t * 2.3f)) * 0.6f;
         }
@@ -230,7 +220,6 @@ public class GardenBugMotion : MonoBehaviour
         SetAnimator(IsMoving ? 1f : 0.1f);
     }
 
-    // Follows hills, bed edges and the path instead of floating at one height.
     private void StickToGround(float dt)
     {
         if (!GardenMap.Surface(pos.x, pos.z, out RaycastHit hit)) return;
@@ -269,7 +258,6 @@ public class GardenBugMotion : MonoBehaviour
         else
         {
             float t = Time.time * 2.5f + phase;
-            // Bees and butterflies settle on their flower and sleep at night.
             float drift = DayNightCycle.IsNight ? 0f : 1f;
             desired = goal + new Vector3(Mathf.Sin(t) * 0.22f, Mathf.Sin(t * 1.5f) * 0.12f,
                                          Mathf.Cos(t) * 0.22f) * drift;
@@ -351,7 +339,6 @@ public class GardenBugMotion : MonoBehaviour
             prey = huntCooldown <= 0f ? Nearest(BugKind.Ant, 2.6f) : null;
             chaseTime = 0f;
         }
-        // Give up after a short chase and rest, so ants get time to eat between hunts.
         chaseTime += dt;
         if (prey != null && chaseTime > 5f) { prey = null; huntCooldown = 9f; }
         if (prey == null || huntCooldown > 0f) { Crawl(dt); return; }
@@ -388,7 +375,6 @@ public class GardenBugMotion : MonoBehaviour
         return best;
     }
 
-    /// <summary>Hides the insect. It comes back at its home after some seconds.</summary>
     public void Catch(float seconds = 6f)
     {
         caughtTime = seconds;
