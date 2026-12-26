@@ -9,10 +9,10 @@ using UnityEngine;
 public sealed class PestGrid
 {
     public const float CellSize = 0.4f;
-    private const float HalfSize = 20f;
+    public const float HalfSize = 20f;
     private readonly int size;
     private readonly bool[] blocked;
-    private readonly float[] cost, g;
+    private readonly float[] cost, g, height;
     private readonly int[] parent, stamp;
     private readonly bool[] closed;
     private int search;
@@ -26,7 +26,7 @@ public sealed class PestGrid
     {
         size = Mathf.CeilToInt(HalfSize * 2f / CellSize);
         int n = size * size;
-        blocked = new bool[n]; cost = new float[n]; g = new float[n];
+        blocked = new bool[n]; cost = new float[n]; g = new float[n]; height = new float[n];
         parent = new int[n]; stamp = new int[n]; closed = new bool[n];
         Scan();
     }
@@ -43,11 +43,25 @@ public sealed class PestGrid
                 bool hitSomething = GardenMap.Surface(p.x, p.z, out RaycastHit hit);
                 // Water, tree trunks and big rocks are blocked. Bed edges are low, so pests climb them slowly.
                 blocked[i] = !hitSomething || GardenMap.Shore(p.x, p.z) < 1.06f || hit.point.y > 0.5f;
+                height[i] = hitSomething ? hit.point.y : 0f;
                 cost[i] = hitSomething && hit.normal.y < 0.8f ? 2.5f : 1f;
             }
     }
 
     public bool IsOpen(Vector3 p) { int i = Index(p); return i >= 0 && !blocked[i]; }
+
+    /// <summary>Height of the ground at the nearest cell.</summary>
+    public float HeightAt(Vector3 p) { int i = Index(p); return i < 0 ? 0f : height[i]; }
+
+    /// <summary>The middle of the closest cell an ant can stand on.</summary>
+    public Vector3 ClosestOpen(Vector3 p)
+    {
+        int i = NearestOpen(p);
+        if (i < 0) return p;
+        Vector3 c = Centre(i);
+        c.y = height[i];
+        return c;
+    }
 
     /// <summary>
     /// A*: always expand the cell with the lowest f = g + h, where g is the cost walked so far and
