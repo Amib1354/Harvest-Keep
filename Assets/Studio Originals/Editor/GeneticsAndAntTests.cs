@@ -171,4 +171,46 @@ public sealed class GeneticsAndAntTests
             Assert.GreaterOrEqual(s.high, s.average);
         }
     }
+
+    [Test]
+    public void EveryChildLooksDifferentFromBothParentsAndFromItsSiblings()
+    {
+        var random = new Random(10);
+        string[] kinds = { "Embercup", "Moonbell", "Cometsprig", "Sunspoke", "Crownorchid", "Frostfern", "Spiralcup", "Lanternflare", "Poppy", "Clover", "Sweetpea", "Iris" };
+        foreach (string a in kinds)
+            foreach (string b in kinds)
+            {
+                FlowerShape mother = FlowerShape.Founder(a, random), father = FlowerShape.Founder(b, random);
+                Assert.AreEqual(a, mother.firstName + (mother.firstName == a ? "" : mother.lastName));
+                FlowerShape one = FlowerShape.Cross(mother, father, random), two = FlowerShape.Cross(mother, father, random);
+                foreach (FlowerShape child in new[] { one, two })
+                {
+                    Assert.GreaterOrEqual(child.Difference(mother), FlowerShape.SmallestDifference);
+                    Assert.GreaterOrEqual(child.Difference(father), FlowerShape.SmallestDifference);
+                    CollectionAssert.DoesNotContain(kinds, child.Kind);
+                }
+                Assert.Greater(one.Difference(two), 0.03f);
+            }
+    }
+
+    [Test]
+    public void NewFlowerModelsAreHealthyMeshes()
+    {
+        var random = new Random(11);
+        FlowerShape a = FlowerShape.Founder("Poppy", random), b = FlowerShape.Founder("Iris", random);
+        for (int i = 0; i < 60; i++)
+        {
+            FlowerShape child = FlowerShape.Cross(a, b, random);
+            UnityEngine.Mesh mesh = FlowerModel.Build(child), again = FlowerModel.Build(child);
+            CollectionAssert.AreEqual(mesh.vertices, again.vertices, "The same genes must give the same model.");
+            foreach (UnityEngine.Vector3 v in mesh.vertices) Assert.IsTrue(float.IsFinite(v.x + v.y + v.z));
+            Assert.Less(mesh.vertexCount, 40000);
+            Assert.Greater(mesh.bounds.max.y, 0.4f);
+            Assert.Less(mesh.bounds.size.magnitude, 3f);
+            UnityEngine.Object.DestroyImmediate(mesh);
+            UnityEngine.Object.DestroyImmediate(again);
+            b = a;
+            a = child;
+        }
+    }
 }
