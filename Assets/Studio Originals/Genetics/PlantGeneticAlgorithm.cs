@@ -13,6 +13,8 @@ public sealed class Candidate
     public readonly Genome genome;
     /// <summary>What you can see: the genetic value plus luck.</summary>
     public readonly float[] visible = new float[Genome.TraitCount];
+    /// <summary>The genes for its 3D shape. Null in experiments without graphics.</summary>
+    public FlowerShape shape;
     /// <summary>1 for the first plants, one more than the older parent for children.</summary>
     public int generation = 1;
     /// <summary>Names of the parents, or null for the first plants.</summary>
@@ -98,7 +100,10 @@ public static class PlantGeneticAlgorithm
     /// <summary>One child of two plants. Used by the genetic algorithm and by the breeding menu.</summary>
     public static Candidate Breed(Candidate mother, Candidate father, Random random) =>
         new Candidate(Genome.Cross(mother.genome, father.genome, random), random)
-        { generation = Math.Max(mother.generation, father.generation) + 1 };
+        {
+            generation = Math.Max(mother.generation, father.generation) + 1,
+            shape = mother.shape != null && father.shape != null ? FlowerShape.Cross(mother.shape, father.shape, random) : null
+        };
 
     /// <summary>Tries many children and reports the lowest, average and highest value of each trait.</summary>
     public static Spread[] Predict(Candidate mother, Candidate father, Random random, int tries = 200)
@@ -107,7 +112,7 @@ public static class PlantGeneticAlgorithm
         for (int t = 0; t < result.Length; t++) result[t].low = 1f;
         for (int i = 0; i < tries; i++)
         {
-            Candidate child = Breed(mother, father, random);
+            var child = new Candidate(Genome.Cross(mother.genome, father.genome, random), random);
             for (int t = 0; t < result.Length; t++)
             {
                 result[t].low = Math.Min(result[t].low, child.visible[t]);

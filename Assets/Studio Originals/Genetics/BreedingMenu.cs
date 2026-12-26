@@ -103,13 +103,11 @@ public sealed class BreedingMenu : MonoBehaviour
 
     public void PlantSeed(int index)
     {
-        // The flower shape comes from one of the parents by chance.
-        PlantHealth looksLike = dice.Next(2) == 0 ? Mother : Father;
         Candidate seed = seeds[index];
         seeds.RemoveAt(index);
-        PlantHealth child = genetics.PlantSeed(seed, looksLike);
+        PlantHealth child = genetics.PlantSeed(seed);
         if (child == null) return;
-        message = $"{child.Label} is growing in the new bed at the front right. You can use it as a parent too.";
+        message = $"{child.Label} is a brand new flower. It grows in the bed at the front right, and you can breed it too.";
         Refresh();
     }
 
@@ -162,12 +160,12 @@ public sealed class BreedingMenu : MonoBehaviour
     private void Refresh()
     {
         if (!IsOpen) return;
-        portraits.Clean();
         // The whole garden was replaced, so the parents of these seeds are gone.
         if (seeds.Count > 0 && seedsFrom != genetics.Generation) { seeds.Clear(); message = "The garden has new plants now. Breed again to get new seeds."; }
         // A plant that was replaced in the new bed cannot be a parent any more.
         if (Mother == null || !Mother.isActiveAndEnabled) { Mother = null; seeds.Clear(); }
         if (Father == null || !Father.isActiveAndEnabled) { Father = null; seeds.Clear(); }
+        portraits.Clean(seeds);
         DrawPlants();
         DrawParents();
         DrawGarden();
@@ -193,7 +191,7 @@ public sealed class BreedingMenu : MonoBehaviour
             RectTransform card = Press(grid, "", edge, 0f, 0f, 190f, 236f, () => Pick(plant));
             card.name = plant.Label;
             Block(card, "Inside", Box, 4f, 4f, 182f, 228f);
-            Photo(card, plant, 35f, 8f, 120f);
+            Photo(card, portraits.Get(plant), 35f, 8f, 120f);
             string tag = plant == Mother ? "  Mother" : plant == Father ? "  Father" : "";
             Label(card, plant.Label + tag, 10f, 130f, 176f, 24f, 17f, tag != "" ? edge : Color.white);
             Bars(card, plant.Genes, 10f, 156f, 170f, 18f, 13f);
@@ -222,11 +220,11 @@ public sealed class BreedingMenu : MonoBehaviour
         for (int i = 0; i < seeds.Count; i++)
         {
             int index = i;
-            RectTransform card = Block(right, "Seed", Box, i * 245f, 382f, 230f, 300f);
-            Label(card, "Seed " + (char)('A' + i), 14f, 8f, 200f, 32f, 23f, Color.white);
-            Label(card, $"generation {seeds[i].generation}", 14f, 38f, 200f, 24f, 16f, Pale);
-            Bars(card, seeds[i], 14f, 70f, 202f, 34f, 17f, Mother.Genes, Father.Genes);
-            Press(card, "3. Plant this one", Go, 14f, 246f, 202f, 42f, () => PlantSeed(index), 19f);
+            RectTransform card = Block(right, "Seed", Box, i * 245f, 372f, 230f, 316f);
+            Label(card, seeds[i].shape.Kind, 0f, 5f, 230f, 28f, 20f, Color.white, TextAlignmentOptions.Top);
+            Photo(card, portraits.Get(seeds[i]), 50f, 34f, 130f);
+            Bars(card, seeds[i], 14f, 170f, 202f, 22f, 14f, Mother.Genes, Father.Genes);
+            Press(card, "3. Plant this one", Go, 14f, 264f, 202f, 42f, () => PlantSeed(index), 19f);
         }
     }
 
@@ -235,7 +233,7 @@ public sealed class BreedingMenu : MonoBehaviour
         RectTransform card = Block(right, role, colour, x, 0f, 340f, 212f);
         Block(card, "Inside", Box, 4f, 4f, 332f, 204f);
         if (plant == null) { Label(card, role + "\n<size=18>not chosen yet</size>", 0f, 60f, 340f, 90f, 28f, Pale, TextAlignmentOptions.Center); return; }
-        Photo(card, plant, 12f, 40f, 130f);
+        Photo(card, portraits.Get(plant), 12f, 40f, 130f);
         Label(card, role + ": " + plant.Label, 14f, 8f, 316f, 30f, 21f, colour);
         Bars(card, plant.Genes, 154f, 44f, 172f, 32f, 15f);
         string family = plant.Genes.mother != null ? $"child of {plant.Genes.mother} and {plant.Genes.father}" : $"generation {plant.Genes.generation}, health {plant.health * 100f:0}%";
@@ -283,11 +281,11 @@ public sealed class BreedingMenu : MonoBehaviour
         }
     }
 
-    private void Photo(RectTransform on, PlantHealth plant, float x, float y, float size)
+    private static void Photo(RectTransform on, Texture photo, float x, float y, float size)
     {
         RectTransform r = Rect(on, "Photo", x, y, size, size);
         var image = r.gameObject.AddComponent<UnityEngine.UI.RawImage>();
-        image.texture = portraits.Get(plant);
+        image.texture = photo;
         image.raycastTarget = false;
     }
 

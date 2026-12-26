@@ -64,15 +64,17 @@ public sealed class GardenGenetics : MonoBehaviour
         return seeds;
     }
 
-    /// <summary>Plants a seed in the new bed. The flower model comes from "looksLike". When the bed is full the oldest plant is replaced.</summary>
-    public PlantHealth PlantSeed(Candidate seedling, PlantHealth looksLike)
+    /// <summary>Plants a seed in the new bed. It grows its own new flower model. When the bed is full the oldest plant is replaced.</summary>
+    public PlantHealth PlantSeed(Candidate seedling)
     {
-        if (newBed == null || looksLike == null) return null;
+        if (newBed == null) return null;
         int spot = nextSpot++ % NewSpots;
-        PlantHealth plant = Instantiate(looksLike, newBed), old = newPlants[spot];
+        PlantHealth plant = new GameObject(seedling.shape.Kind).AddComponent<PlantHealth>(), old = newPlants[spot];
         if (old != null) { old.gameObject.SetActive(false); Destroy(old.gameObject); }
+        plant.transform.SetParent(newBed, false);
         plant.transform.localPosition = new Vector3(-2.45f + spot % 4 * 1.63f, 0.065f, 1.2f - spot / 4 * 1.2f);
-        plant.BecomeChildOf(looksLike, seedling, ++lastNumber);
+        plant.Number = ++lastNumber;
+        plant.Plant(seedling);
         newPlants[spot] = plant;
         Changed?.Invoke();
         return plant;

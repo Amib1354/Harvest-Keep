@@ -36,7 +36,10 @@ public sealed class PlantHealth : MonoBehaviour
     public Vector3 Base => transform.position;
 
     private static readonly int WiltId = Shader.PropertyToID("_Wilt"), TintId = Shader.PropertyToID("_Tint");
+    /// <summary>The material of the hand-made flowers. New models use it too.</summary>
+    public static Material FlowerMaterial { get; private set; }
     private Renderer[] renderers;
+    private Mesh ownModel;
     private MaterialPropertyBlock block;
     private float shownWilt = -1f, lastBite = -99f, grown = 1f;
     private Vector3 modelScale, flowerOffset;
@@ -49,6 +52,7 @@ public sealed class PlantHealth : MonoBehaviour
         modelScale = transform.localScale;
         if (renderers.Length > 0)
         {
+            FlowerMaterial = renderers[0].sharedMaterial;
             Bounds b = VisibleBounds();
             flowerOffset = new Vector3(b.center.x, b.max.y, b.center.z) - Base;
         }
@@ -57,13 +61,14 @@ public sealed class PlantHealth : MonoBehaviour
 
     private void OnEnable() { if (!All.Contains(this)) All.Add(this); }
     private void OnDisable() { All.Remove(this); }
+    private void OnDestroy() { if (ownModel != null) Destroy(ownModel); }
 
     private void PlantFounder()
     {
         int seed = Mathf.RoundToInt(transform.position.x * 100f) * 73856093 ^ Mathf.RoundToInt(transform.position.z * 100f) * 19349663;
         foreach (char c in name) seed = seed * 31 + c;
         var random = new System.Random(seed);
-        Show(new Candidate(Genome.Founder(random), random));
+        Show(new Candidate(Genome.Founder(random), random) { shape = FlowerShape.Founder(name, random) });
     }
 
     /// <summary>Puts a new seedling here. It starts small and grows; fast growers are ready sooner.</summary>
@@ -97,14 +102,29 @@ public sealed class PlantHealth : MonoBehaviour
         return box;
     }
 
-    /// <summary>Turns a copy of the mother plant into her child.</summary>
-    public void BecomeChildOf(PlantHealth mother, Candidate seedling, int number)
+    /// <summary>Takes away the old flower and builds a new 3D model from the plant's own shape genes.</summary>
+    private void BuildOwnModel(FlowerShape shape)
     {
-        name = mother.name;
-        modelScale = mother.modelScale;
-        flowerOffset = mother.flowerOffset;
-        Number = number;
-        Plant(seedling);
+        foreach (Renderer old in renderers) if (old != null) old.enabled = false;
+        if (ownModel != null) Destroy(ownModel);
+        ownModel = FlowerModel.Build(shape);
+
+        Transform flower = transform.Find("New flower");
+        if (flower == null)
+        {
+            flower = new GameObject("New flower", typeof(MeshFilter), typeof(MeshRenderer)).transform;
+            flower.SetParent(transform, false);
+            // The imported models lie on their side inside Unity; the new ones stand up.
+            transform.rotation = Quaternion.identity;
+            modelScale = Vector3.one;
+        }
+        flower.GetComponent<MeshFilter>().sharedMesh = ownModel;
+        var look = flower.GetComponent<MeshRenderer>();
+        look.sharedMaterial = FlowerMaterial;
+        look.enabled = true;
+        renderers = new Renderer[] { look };
+        name = shape.Kind;
+        flowerOffset = new Vector3(ownModel.bounds.center.x, ownModel.bounds.max.y, ownModel.bounds.center.z);
     }
 
     /// <summary>Turns genes into something you can see and something the ants can taste.</summary>
@@ -119,6 +139,11 @@ public sealed class PlantHealth : MonoBehaviour
         }
         // Colour genes move the flower from a cool to a warm tint.
         tint = Color.Lerp(new Color(0.72f, 0.88f, 1.2f), new Color(1.25f, 0.9f, 0.68f), genes.visible[(int)Trait.Colour]);
+        if (genes.generation > 1 && genes.shape != null)
+        {
+            BuildOwnModel(genes.shape);
+            tint = Color.Lerp(Color.white, tint, 0.3f);   // a new model already has its own colours
+        }
         ApplyScale();
     }
 
